@@ -4,6 +4,9 @@ import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useRedu
 import { getGenreLabel } from '../services/tmdb';
 import { swipeDirection } from '../lib/swipe';
 
+import { Trailer } from './MovieTools';
+import { feedback } from '../lib/discovery';
+
 const imageBase = 'https://image.tmdb.org/t/p';
 const spring = { type: 'spring', stiffness: 510, damping: 39 };
 const positions = {
@@ -17,7 +20,8 @@ const positions = {
   }),
 };
 
-function MovieCard({ movie, depth, onChoose }) {
+function MovieCard({ movie, depth, onChoose, matching }) {
+  const [preview,setPreview] = useState(false);
   const navigate = useNavigate();
   const present = useIsPresent();
   const reduced = useReducedMotion();
@@ -33,6 +37,7 @@ function MovieCard({ movie, depth, onChoose }) {
   function choose(direction) {
     if (!active || committed.current) return;
     committed.current = true;
+    feedback();
     const distance = Math.max(card.current.clientWidth + 60, Math.abs(x.get()) + 80);
     onChoose(movie, direction, direction * distance);
   }
@@ -104,7 +109,7 @@ function MovieCard({ movie, depth, onChoose }) {
             onPanEnd={active ? release : undefined}
           />
           <motion.span style={{ opacity: save }} aria-hidden="true"
-            className="pointer-events-none absolute left-6 top-6 rounded-xl bg-emerald-300 px-4 py-2 font-bold text-black">Save</motion.span>
+            className="pointer-events-none absolute left-6 top-6 rounded-xl bg-emerald-300 px-4 py-2 font-bold text-black">{matching ? 'Like' : 'Save'}</motion.span>
           <motion.span style={{ opacity: skip }} aria-hidden="true"
             className="pointer-events-none absolute right-6 top-6 rounded-xl bg-white px-4 py-2 font-bold text-black">Skip</motion.span>
         </>
@@ -116,35 +121,39 @@ function MovieCard({ movie, depth, onChoose }) {
         </h2>
         <p className="text-primary text-xs font-headline font-bold uppercase tracking-[0.16em] mb-3">{metadata}</p>
         <p className="text-white/80 text-sm line-clamp-2 max-w-[65ch] leading-relaxed mb-5">{movie.overview}</p>
-        <div className="flex items-center gap-4 [&>button]:pointer-events-auto">
+        <div className="flex items-center gap-2 sm:gap-4 [&>button]:pointer-events-auto">
           <button
             aria-label="Skip movie"
             onClick={() => choose(-1)}
-            className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors"
           >
             <span className="material-symbols-outlined">close</span>
           </button>
           <button
-            aria-label="Save to watchlist"
+            aria-label={matching ? 'Like for match' : 'Save to watchlist'}
             onClick={() => choose(1)}
             className="w-16 h-16 rounded-full flex items-center justify-center bg-primary transition-transform active:scale-95 shadow-[0_0_24px_#ff8aa944]"
           >
             <span className="material-symbols-outlined text-on-primary-fixed text-3xl filled">favorite</span>
           </button>
-          <button
+          <button aria-label="Watch trailer" onClick={()=>setPreview(true)} className="w-12 h-12 rounded-full bg-white/10 grid place-items-center hover:bg-white/20">
+            <span className="material-symbols-outlined">play_arrow</span>
+          </button>
+          {!matching && <button
             aria-label="View movie details"
             onClick={() => navigate(`/movie/${movie.id}`)}
-            className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors ml-auto"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors ml-auto"
           >
             <span className="material-symbols-outlined">info</span>
-          </button>
+          </button>}
         </div>
       </div>
+      {preview && active && <Trailer movie={movie} close={()=>setPreview(false)} />}
     </motion.article>
   );
 }
 
-const SwipeDeck = memo(function SwipeDeck({ movies, onSwipe }) {
+const SwipeDeck = memo(function SwipeDeck({ movies, onSwipe, matching = false }) {
   const [exitX, setExitX] = useState(0);
 
   function choose(movie, direction, targetX) {
@@ -155,7 +164,7 @@ const SwipeDeck = memo(function SwipeDeck({ movies, onSwipe }) {
   return (
     <AnimatePresence initial={false} custom={exitX}>
       {movies.slice(0, 3).map((movie, depth) => (
-        <MovieCard key={movie.id} movie={movie} depth={depth} onChoose={choose} />
+        <MovieCard matching={matching} key={movie.id} movie={movie} depth={depth} onChoose={choose} />
       ))}
     </AnimatePresence>
   );

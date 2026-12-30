@@ -5,7 +5,7 @@
   "backgroundColor": "#000000",
   "android": {
     "backgroundColor": "#000000",
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },

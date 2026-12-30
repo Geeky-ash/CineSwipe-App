@@ -73,7 +73,7 @@ export async function fetchMoviesByDirector(personId) {
  */
 export async function fetchMoviesByGenres(genreIds = [], page = 1) {
   if (!genreIds.length) return [];
-  const genres = genreIds.join(',');
+  const genres = genreIds.join('|');
   const res = await fetch(
     `${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genres}&sort_by=popularity.desc&vote_count.gte=100&page=${page}&include_adult=false`
   );
@@ -83,7 +83,7 @@ export async function fetchMoviesByGenres(genreIds = [], page = 1) {
 }
 
 // Genre ID → label map (TMDB standard)
-const GENRE_MAP = {
+export const GENRE_MAP = {
   28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy',
   80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family',
   14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music',

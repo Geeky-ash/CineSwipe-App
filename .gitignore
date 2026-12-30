@@ -42,3 +42,10 @@ android/app/src/main/assets/capacitor.config.json
 
 # Local third-party agent skills
 .agents/skills/
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+*.keystore
+*.jks
+*.apk
+*.aab

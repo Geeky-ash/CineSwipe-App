@@ -19,10 +19,11 @@ export default function TopNav() {
   // Detect movie details route for transparent navbar treatment
   const isMovieDetails = location.pathname.startsWith('/movie/');
   const dropdownRef = useRef(null);
+  const mobileRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (!mobileRef.current?.contains(event.target) && !dropdownRef.current?.contains(event.target)) {
         setShowDropdown(false);
       }
     }
@@ -63,9 +64,9 @@ export default function TopNav() {
         </div>
 
         {/* Actions: Notification + Profile */}
-        <div className="flex items-center gap-1" ref={dropdownRef}>
-          <button className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant hover:text-on-surface">
-            <span className="material-symbols-outlined text-[20px]">notifications</span>
+        <div className="flex items-center gap-1" ref={mobileRef}>
+          <button aria-label="Friends' picks" onClick={()=>navigate('/clubs?tab=following')} className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant hover:text-on-surface">
+              <span className="material-symbols-outlined text-[20px]">group</span>
           </button>
 
           <button
@@ -97,11 +98,11 @@ export default function TopNav() {
                   My Profile
                 </button>
                 <button
-                  onClick={() => { setShowDropdown(false); }}
+                  onClick={() => { setShowDropdown(false); navigate('/clubs?tab=following'); }}
                   className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-sm text-on-surface w-full text-left font-medium"
                 >
                   <span className="material-symbols-outlined text-[18px]">edit_square</span>
-                  My Reviews
+                  Friends’ picks
                 </button>
                 <button
                   onClick={() => { setShowDropdown(false); navigate('/profile', { state: { settings: true } }); }}
@@ -184,8 +185,8 @@ export default function TopNav() {
 
           {/* Action Icons & User Profile */}
           <div className="flex items-center gap-4 flex-shrink-0 relative" ref={dropdownRef}>
-            <button className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant hover:text-on-surface">
-              <span className="material-symbols-outlined text-[22px]">notifications</span>
+            <button aria-label="Friends' picks" onClick={()=>navigate('/clubs?tab=following')} className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant hover:text-on-surface">
+              <span className="material-symbols-outlined text-[22px]">group</span>
             </button>
 
             <button
@@ -217,11 +218,11 @@ export default function TopNav() {
                     My Profile
                   </button>
                   <button
-                    onClick={() => { setShowDropdown(false); }}
+                    onClick={() => { setShowDropdown(false); navigate('/clubs?tab=following'); }}
                     className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-sm text-on-surface w-full text-left font-medium"
                   >
                     <span className="material-symbols-outlined text-[18px]">edit_square</span>
-                    My Reviews
+                    Friends’ picks
                   </button>
                   <button
                     onClick={() => { setShowDropdown(false); navigate('/profile', { state: { settings: true } }); }}

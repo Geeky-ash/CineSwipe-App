@@ -1,3 +1,6 @@
+import { monitor } from './lib/metrics';
+import { matchId } from './lib/match';
+import './community.css';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
@@ -13,6 +16,14 @@ if (Capacitor.isNativePlatform()) {
   StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
 }
 
+monitor();
+try {
+  const room = sessionStorage.getItem('cine.match');
+  if (matchId(room) && location.pathname === '/' && (location.hash.includes('access_token=') || location.search.includes('code='))) {
+    sessionStorage.removeItem('cine.match');
+    history.replaceState(null,'','/match/'+room+location.search+location.hash);
+  }
+} catch { /* Storage may be blocked. Continue with the default route. */ }
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

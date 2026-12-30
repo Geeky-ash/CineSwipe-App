@@ -56,10 +56,10 @@ export default function VibeCheck() {
         id="vibe-check-bubble"
         onClick={() => dialog.current.showModal()}
         aria-haspopup="dialog"
-        className="flex items-center gap-2 px-3 h-9 rounded-full text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20"
+        className="flex items-center max-w-[43vw] truncate gap-1 px-2 h-10 rounded-full text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20"
       >
         <span className="material-symbols-outlined text-lg" aria-hidden="true">tune</span>
-        {currentVibe ? currentVibe.label : 'Choose mood'}
+        <span className="truncate">{currentVibe ? currentVibe.label : 'Choose mood'}</span>
       </button>
 
       <dialog

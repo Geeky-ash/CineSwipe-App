@@ -1,3 +1,4 @@
+import { Publishing } from '../components/Publishing';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -17,14 +18,6 @@ export default function Profile() {
   const showSettings = Boolean(state?.settings);
   const setShowSettings = (settings) => {
     navigate('/profile', { replace: true, state: { tab: activeTab, settings } });
-  };
-
-  // Mock stats
-  const stats = {
-    moviesWatched: movies.length * 3 + 12,
-    favoriteGenre: 'Sci-Fi',
-    clubsJoined: 2,
-    watchTime: `${Math.floor((movies.length * 120 + 450) / 60)}h`,
   };
 
   useEffect(() => {
@@ -116,6 +109,7 @@ export default function Profile() {
             </div>
           </div>
 
+          <Publishing movies={movies} user={session.user} />
           {/* Glassmorphic Tab Switcher */}
           <div className="mb-8 relative w-full max-w-sm">
             <div className="flex p-1 glass-panel rounded-2xl">
@@ -257,37 +251,11 @@ export default function Profile() {
             User Stats
           </h2>
 
-          <div className="grid grid-cols-2 lg:grid-cols-1 gap-4 mb-8">
-            <div className="p-5 rounded-2xl glass-panel ghost-border flex flex-col justify-center items-center text-center">
-              <span className="material-symbols-outlined text-primary text-3xl mb-2">movie</span>
-              <span className="font-headline text-3xl font-black">{stats.moviesWatched}</span>
-              <span className="text-[10px] font-label font-bold uppercase tracking-widest text-on-surface-variant mt-1">Films Logged</span>
-            </div>
-            
-            <div className="p-5 rounded-2xl glass-panel ghost-border flex flex-col justify-center items-center text-center">
-              <span className="material-symbols-outlined text-tertiary text-3xl mb-2">schedule</span>
-              <span className="font-headline text-3xl font-black">{stats.watchTime}</span>
-              <span className="text-[10px] font-label font-bold uppercase tracking-widest text-on-surface-variant mt-1">Watch Time</span>
-            </div>
-
-            <div className="p-5 rounded-2xl glass-panel ghost-border flex flex-col justify-center items-center text-center">
-              <span className="material-symbols-outlined text-error text-3xl mb-2">auto_awesome</span>
-              <span className="font-headline text-2xl font-black">{stats.favoriteGenre}</span>
-              <span className="text-[10px] font-label font-bold uppercase tracking-widest text-on-surface-variant mt-1">Top Genre</span>
-            </div>
-
-            <div className="p-5 rounded-2xl glass-panel ghost-border flex flex-col justify-center items-center text-center">
-              <span className="material-symbols-outlined text-success text-3xl mb-2">groups</span>
-              <span className="font-headline text-3xl font-black">{stats.clubsJoined}</span>
-              <span className="text-[10px] font-label font-bold uppercase tracking-widest text-on-surface-variant mt-1">Clubs Joined</span>
-            </div>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-primary/10 ghost-border relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 blur-[40px] rounded-full" />
-            <h3 className="font-headline text-sm font-bold uppercase tracking-widest text-primary mb-2 relative z-10">Director's Cut Pro</h3>
-            <p className="text-xs font-body text-on-surface-variant mb-4 relative z-10">Unlock extended stats, seamless watch party hosting, and custom profile vibes.</p>
-            <button className="w-full py-2.5 rounded-full neon-btn text-xs relative z-10">Upgrade</button>
+          <div className="cine-panel grid gap-5">
+            <p><b className="text-primary text-2xl">{movies.length}</b> saved films</p>
+            <p><b className="text-primary text-2xl">{actors.length}</b> saved actors</p>
+            <button className="cine-pill" onClick={()=>navigate('/clubs')}>Film clubs</button>
+            <button className="cine-pill primary" onClick={()=>navigate('/match')}>Movie Match</button>
           </div>
         </aside>
 

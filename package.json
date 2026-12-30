@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test",
+    "check": "npm run lint && npm test && npm run build",
+    "android:sync": "npm run build && cap sync android",
+    "android:debug": "npm run android:sync && cd android && gradlew.bat :app:assembleDebug",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "app:sync": "vite build && npx cap copy android && npx cap open android"
+    "app:sync": "npm run android:sync && cap open android"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.1",

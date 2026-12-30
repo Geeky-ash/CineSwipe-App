@@ -1,0 +1,64 @@
+export const defaults = { language: '', genre: '', year: '', rating: '', runtime: '' };
+
+export function discoverParams(filters, moods, page) {
+  const params = new URLSearchParams({
+    page, sort_by: 'popularity.desc', include_adult: 'false', 'vote_count.gte': '10',
+  });
+  const fields = {
+    with_original_language: filters.language,
+    with_genres: filters.genre || moods?.join('|'),
+    primary_release_year: filters.year,
+    'vote_average.gte': filters.rating,
+    'with_runtime.lte': filters.runtime,
+    'with_runtime.gte': filters.runtime ? 1 : '',
+  };
+  for (const [name, value] of Object.entries(fields)) if (value) params.set(name, value);
+  return params;
+}
+
+export function rankMovies(movies, history) {
+  const weights = new Map();
+  for (const { genres, direction } of history) {
+    for (const genre of genres) {
+      weights.set(genre, (weights.get(genre) || 0) + (direction > 0 ? 2 : -1));
+    }
+  }
+  function score(movie) {
+    const genres = movie.genre_ids || [];
+    return genres.reduce((sum, id) => sum + (weights.get(id) || 0), 0) / (genres.length || 1);
+  }
+  return [...movies].sort((a, b) => score(b) - score(a));
+}
+
+export function newMovies(batch, seen) {
+  const result = [];
+  for (const film of batch) {
+    if (seen.has(film.id) || !film.poster_path || film.adult) continue;
+    result.push(film);
+    seen.add(film.id);
+  }
+  return result;
+}
+
+export function readSetting(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+export function remember(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing */ }
+}
+
+export function feedback() {
+  if (readSetting('cine.haptics', true) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    navigator.vibrate?.(12);
+  }
+}
+
+export function providerGroups(data, region) {
+  const offers = data.results?.[region];
+  if (!offers?.link?.startsWith('https://www.themoviedb.org/')) return [];
+  return Object.entries({ flatrate: 'Subscription', free: 'Free', ads: 'With ads', rent: 'Rent', buy: 'Buy' })
+    .filter(([type]) => offers[type]?.length)
+    .map(([type, label]) => ({ label, link: offers.link, services: offers[type] }));
+}

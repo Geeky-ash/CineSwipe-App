@@ -1,0 +1,73 @@
+.cine-panel, .cine-dialog {
+  color: #fff;
+  background: linear-gradient(150deg, #211e21, #141315 64%);
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid #ffffff14;
+  border-radius: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cine-dialog {
+  margin: auto;
+  width: min(92vw, 44rem);
+  max-height: 88dvh;
+  box-shadow: 0 20px 80px #000b;
+  overscroll-behavior: contain;
+}
+.cine-dialog::backdrop { background:#080609df }
+.cine-pill, .cine-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: #29272a;
+  color: #f9f5f7;
+  font-size: .85rem;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: .65rem 1rem;
+  gap: .45rem;
+  min-height: 42px;
+  transition: background-color .14s, transform .14s;
+}
+.cine-tool { padding: .45rem .75rem; font-size: .78rem; background:#ffffff0f }
+.cine-tool .material-symbols-outlined { font-size: 20px }
+.cine-pill.primary { background:#ff8aa9; color:#220610 }
+.cine-pill:not(:disabled):active, .cine-tool:not(:disabled):active { transform:scale(.96) }
+.cine-tool:disabled, .cine-pill:disabled { opacity:.48; cursor:default }
+.cine-input {
+  display:block;
+  border:1px solid #ffffff22;
+  border-radius:14px;
+  background:#0d0d0f;
+  color:#fff;
+  padding:.82rem;
+  width:100%;
+  min-width:0;
+  margin-top:.35rem;
+  font-size:1rem;
+}
+.cine-dialog label { min-width:0 }
+.cine-input:focus, :focus-visible { outline:2px solid #ff8aa9; outline-offset:3px }
+.cine-ambient {
+  position:absolute; inset:0; z-index:-1; pointer-events:none; background-size:cover;
+  background-position:center; opacity:.17; mask-image:linear-gradient(#000,transparent 87%);
+}
+.cine-skeleton {
+  background:linear-gradient(110deg,#181719 28%,#2a2428 48%,#181719 68%);
+  background-size:220% 100%;
+  animation:cine-loading 1.6s ease-in-out infinite;
+}
+@keyframes cine-loading { from {background-position:100% 0} to {background-position:-100% 0} }
+@media (hover:hover) {
+  .cine-pill:hover,.cine-tool:hover {background:#423940}
+  .cine-pill.primary:hover {background:#ffadc2}
+}
+@media (max-width:480px) {
+  .cine-tool {width:38px;padding:0}
+  #vibe-check-bubble { max-width:calc(100vw - 221px) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .cine-skeleton { animation:none }
+  .cine-tool,.cine-pill {transition:none}
+}

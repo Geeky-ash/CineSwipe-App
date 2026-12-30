@@ -3,18 +3,27 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  build: { rollupOptions: { output: { manualChunks: {
+    supabase: ['@supabase/supabase-js'],
+    motion: ['framer-motion'],
+  } } } },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
-      manifest: {
-        name: 'CineSwipe',
-        short_name: 'CineSwipe',
-        description: 'Cinematic Discovery Platform',
-        theme_color: '#000000',
-        background_color: '#000000',
-        icons: []
+      includeAssets: ['icon-180.png', 'icon-192.png', 'icon-512.png'],
+      manifest: false,
+      workbox: {
+        navigateFallback: '/index.html',
+        runtimeCaching: [{
+          urlPattern: /^https:\/\/image\.tmdb\.org\/t\/p\//,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'cine-art-v1',
+            expiration: { maxEntries: 75, maxAgeSeconds: 7 * 86400, purgeOnQuotaError: true },
+            cacheableResponse: { statuses: [0, 200] }
+          }
+        }]
       }
     })
   ]

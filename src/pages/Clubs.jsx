@@ -1,231 +1,169 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { useCallback, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../contexts/useAuth';
+import { Notice, Picks, Share } from '../components/CommunityUI';
+import { Preferences } from '../components/Publishing';
+import { result, useCommunity } from '../lib/community';
+import { supabase } from '../lib/supabase';
 
-
-const MOCK_CLUBS = [
-  { id: 'c1', name: 'Sci-Fi Seekers', members: '12.4k', backdrop: 'https://image.tmdb.org/t/p/w780/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg', avatar: '🛸', activeUsers: 342, description: 'Discussing Interstellar, Dune, and the future of cinema.' },
-  { id: 'c2', name: 'Horror Hounds', members: '8.1k', backdrop: 'https://image.tmdb.org/t/p/w780/5mzr6JZbrqnqD8rCEvPhuCE5Fw2.jpg', avatar: '🔪', activeUsers: 120, description: "We watch scary movies so you don't have to." },
-  { id: 'c3', name: 'A24 Cult', members: '45.2k', backdrop: 'https://image.tmdb.org/t/p/w780/kXfqcdQKsToO0OUXHcrrNCHDBzO.jpg', avatar: '🌸', activeUsers: 1405, description: 'Midsommar, Hereditary, Everything Everywhere.' },
-  { id: 'c4', name: 'Anime & Chill', members: '22.8k', backdrop: 'https://image.tmdb.org/t/p/w780/39wmItIWsg5sZMyRU84lIPhXmb.jpg', avatar: '🍜', activeUsers: 890, description: 'Studio Ghibli, Makoto Shinkai, and seasonal drops.' },
-  { id: 'c5', name: 'Nolan Enthusiasts', members: '18.9k', backdrop: 'https://image.tmdb.org/t/p/w780/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg', avatar: '⏳', activeUsers: 512, description: 'Time is relative, cinema is absolute.' },
-  { id: 'c6', name: 'Rom-Com Revival', members: '5.2k', backdrop: 'https://image.tmdb.org/t/p/w780/aO6iEGWXXBuaSlaA4nInL9e8Z6U.jpg', avatar: '💌', activeUsers: 84, description: 'Bringing back the 2000s comfort movies.' },
-];
-
-const MOCK_CONVERSATIONS = [
-  { id: 'msg1', text: '34 people are discussing the ending of Inception', icon: 'forum', color: 'text-tertiary' },
-  { id: 'msg2', text: 'New weekly watchlist: "Underrated 90s Thrillers"', icon: 'movie', color: 'text-primary' },
-  { id: 'msg3', text: '120 users joined "Dune Part 2 Hype Train"', icon: 'groups', color: 'text-tertiary' },
-  { id: 'msg4', text: 'Live Watch Party: Pulp Fiction starting in 10m', icon: 'play_circle', color: 'text-error' },
-];
-
-const SUGGESTED_FRIENDS = [
-  { id: 'u1', name: 'Alex M.', sharedTaste: '89% Match', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex' },
-  { id: 'u2', name: 'Sarah J.', sharedTaste: '82% Match', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah' },
-  { id: 'u3', name: 'David K.', sharedTaste: '75% Match', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=David' },
-];
-
-function ImmersiveCard({ club }) {
-  const [joined, setJoined] = useState(false);
-
-  const handleJoin = (e) => {
-    e.stopPropagation();
-    if (joined) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (rect.left + rect.width / 2) / window.innerWidth;
-    const y = (rect.top + rect.height / 2) / window.innerHeight;
-    confetti({
-      particleCount: 80,
-      spread: 60,
-      origin: { x, y },
-      colors: ['#ff8aa9', '#ab9fff', '#e4006c'],
-      disableForReducedMotion: true,
-      zIndex: 100,
-    });
-    setJoined(true);
-  };
-
-  return (
-    <div className="relative group rounded-2xl overflow-hidden stitch-card cursor-pointer min-h-[220px]">
-      <img src={club.backdrop} alt={club.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-70" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent" />
-      <div className="absolute inset-0" style={{ background: 'rgba(38, 38, 38, 0.4)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }} />
-
-      <div className="relative p-6 h-full flex flex-col justify-end">
-        <div className="absolute top-5 left-5 right-5 flex justify-between items-start">
-          <div className="w-12 h-12 rounded-full bg-surface-variant/30 backdrop-blur-xl flex items-center justify-center text-2xl">
-            {club.avatar}
-          </div>
-          <div className="flex items-center gap-1.5 glass-nav px-2.5 py-1 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse" />
-            <span className="text-[10px] font-label font-bold text-on-surface tracking-wider">{club.activeUsers} online</span>
-          </div>
-        </div>
-
-        <div className="mt-14">
-          <h3 className="font-headline text-2xl font-black text-on-surface leading-tight">{club.name}</h3>
-          <p className="text-on-surface-variant text-sm mt-1 line-clamp-2 max-w-[85%] font-body">{club.description}</p>
-          <div className="flex items-center justify-between mt-5">
-            <div className="flex items-center gap-4 text-xs font-label font-bold text-on-surface/70 tracking-widest uppercase">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">group</span> {club.members}
-              </span>
-            </div>
-            <button
-              onClick={handleJoin}
-              className={`relative overflow-hidden px-5 py-2 rounded-full font-bold text-sm transition-all duration-300 ${
-                joined ? 'bg-tertiary/20 text-tertiary ghost-border' : 'neon-btn hover:scale-105'
-              }`}
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                {joined ? (
-                  <motion.div key="joined" initial={{ opacity: 0, scale: 0.5, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.5, y: -10 }} className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[16px]">check</span> Joined
-                  </motion.div>
-                ) : (
-                  <motion.div key="join" initial={{ opacity: 0, scale: 0.5, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.5, y: -10 }}>
-                    Join Club
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+function Discussion({club,uid}) {
+  const query = useCommunity(useCallback(()=>result(supabase.from('cine_posts')
+    .select('*,cine_people(handle)').eq('club',club.id).order('created_at',{ascending:false}).limit(50)),[club.id]),12000);
+  return <section className="mt-5">
+    <Notice query={query}/>
+    <form className="grid gap-2" onSubmit={async e=>{
+      e.preventDefault();
+      const form = e.currentTarget;
+      const body = form.elements.body.value.trim();
+      if (body && await query.run(()=>result(supabase.from('cine_posts').insert({body,club:club.id})))) form.reset();
+    }}>
+      <textarea name="body" className="cine-input" placeholder="Start a conversation with members…" aria-label="Club message" required maxLength={800}/>
+      <button disabled={query.busy} className="cine-pill primary">Post to club</button>
+    </form>
+    {query.data?.length === 0 && <p className="mt-4">Be the first to post.</p>}
+    {query.data?.map(post=><article className="pt-4 mt-4 border-t border-white/10" key={post.id}>
+      <Link className="text-primary" to={'/u/'+post.cine_people.handle}>@{post.cine_people.handle}</Link>
+      <small className="text-on-surface-variant mx-3">{new Date(post.created_at).toLocaleString()}</small>
+      {post.author===uid && <button disabled={query.busy} onClick={()=>query.run(()=>result(supabase.from('cine_posts').delete().eq('id',post.id)))}>Remove</button>}
+      <p className="whitespace-pre-wrap break-words mt-2">{post.body}</p>
+    </article>)}
+  </section>;
 }
 
-export default function Clubs() {
-  const [activeTab, setActiveTab] = useState('Discover');
-
-  return (
-    <div className="w-full min-h-[100dvh] bg-surface-container-lowest text-on-surface overflow-x-hidden pb-32 lg:pb-0">
-
-      {/* ── 3:1 RESPONSIVE GRID ── */}
-      <div className="lg:grid lg:grid-cols-4 max-w-[1800px] mx-auto relative lg:min-h-[100dvh]">
-
-        {/* ── Main Column (75%) ── */}
-        <main className="col-span-3 px-4 lg:px-12 pt-[84px] lg:pt-[100px] pb-10 relative z-10 w-full">
-          
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-8 gap-4">
-            <h1 className="font-headline text-3xl font-bold tracking-tight">Film Clubs</h1>
-            
-            {/* Sub-Tabs */}
-            <div className="flex gap-8 overflow-x-auto hide-scrollbar px-2">
-              {['Discover', 'Joined', 'Trending'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`relative pb-2 text-sm font-bold transition-colors whitespace-nowrap ${
-                    activeTab === tab ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface/80'
-                  }`}
-                >
-                  {tab}
-                  {activeTab === tab && (
-                    <motion.div
-                      layoutId="clubTabIndicator"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 neon-gradient rounded-full"
-                      style={{ boxShadow: '0 0 8px rgba(255,138,169,0.8)' }}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Conversation Pills */}
-          <div className="mb-8 w-full overflow-hidden">
-            <div className="flex items-center gap-3 overflow-x-auto hide-scrollbar py-2">
-              {MOCK_CONVERSATIONS.map((msg) => (
-                <div key={msg.id} className="flex-shrink-0 flex items-center gap-2.5 bg-surface-container/40 rounded-full px-4 py-2 hover:bg-surface-container-high transition-colors cursor-pointer backdrop-blur-sm">
-                  <span className={`material-symbols-outlined text-[16px] ${msg.color}`}>{msg.icon}</span>
-                  <span className="text-xs font-semibold text-on-surface/90 whitespace-nowrap font-body">{msg.text}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3 }}
-              className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
-            >
-              {activeTab === 'Discover' && MOCK_CLUBS.map((club) => <ImmersiveCard key={club.id} club={club} />)}
-              {activeTab === 'Trending' && [...MOCK_CLUBS].reverse().map((club) => <ImmersiveCard key={club.id} club={club} />)}
-              {activeTab === 'Joined' && (
-                <div className="col-span-full py-20 flex flex-col items-center justify-center text-center bg-surface-container/20 rounded-2xl ghost-border">
-                  <span className="text-5xl mb-4">✨</span>
-                  <h3 className="font-headline text-xl font-bold">No Clubs Joined</h3>
-                  <p className="text-on-surface-variant text-sm mt-2 max-w-sm font-body">
-                    Join a community above to see it listed here and unlock member-exclusive movie discussions.
-                  </p>
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
-
-        {/* ── NEON DIVIDER ── */}
-        <div className="hidden lg:block absolute left-[75%] top-0 bottom-0 w-[1px] z-30 pointer-events-none"
-          style={{ background: `linear-gradient(to bottom, transparent, rgba(255,138,169,0.3), transparent)` }}
-        />
-
-        {/* ── Sidebar Column (25%) ── */}
-        <aside className="col-span-1 lg:sticky lg:top-0 lg:h-[100dvh] lg:overflow-y-auto px-4 lg:px-8 pt-8 lg:pt-[100px] pb-32 z-20"
-          style={{ background: 'rgba(19, 19, 19, 0.3)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', scrollbarWidth: 'none' }}
-        >
-          <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-on-surface-variant mb-6 hidden lg:block">
-            Discover Peers
-          </h2>
-
-          <div className="bg-gradient-to-br from-surface-container-high to-surface-container p-6 rounded-2xl inner-glow relative overflow-hidden shadow-2xl">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/8 rounded-full blur-[30px] pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-tertiary/8 rounded-full blur-[30px] pointer-events-none" />
-
-            <h3 className="font-headline font-bold text-sm uppercase tracking-widest text-on-surface mb-5 relative z-10 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">person_add</span>
-              Suggested Friends
-            </h3>
-
-            <div className="flex flex-col gap-4 relative z-10">
-              {SUGGESTED_FRIENDS.map((user) => (
-                <div key={user.id} className="flex items-center justify-between group cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <img src={user.avatar} alt={user.name} loading="lazy" className="w-10 h-10 rounded-full bg-surface-container-highest ghost-border group-hover:shadow-[inset_0_0_0_1px_rgba(255,138,169,0.5)] transition-all" />
-                    <div>
-                      <p className="font-bold text-sm text-on-surface font-body">{user.name}</p>
-                      <p className="text-[10px] font-label font-bold text-tertiary uppercase tracking-wider">{user.sharedTaste}</p>
-                    </div>
-                  </div>
-                  <button className="w-8 h-8 rounded-full glass-panel flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-all active:scale-90">
-                    <span className="material-symbols-outlined text-[16px]">add</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <button className="w-full mt-6 py-3 rounded-full ghost-btn font-bold text-xs relative z-10">
-              Find More Contacts
-            </button>
-          </div>
-
-          <div className="mt-6 p-6 rounded-2xl ghost-border bg-surface-container/30 hover:bg-surface-container transition-colors hidden lg:block cursor-pointer">
-            <h3 className="font-headline font-bold text-sm uppercase tracking-widest text-on-surface-variant mb-2">Create your own Club?</h3>
-            <p className="text-xs text-on-surface-variant/70 leading-relaxed max-w-[90%] font-body">
-              Launch a community, host watch parties, and dictate the vibe.
-            </p>
-            <div className="mt-4 text-primary text-xs font-label font-bold uppercase tracking-widest flex items-center gap-1">
-              Start Building <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-            </div>
-          </div>
-        </aside>
-
-      </div>
+function Clubs({uid}) {
+  const [active,setActive] = useState(null);
+  const query = useCommunity(useCallback(async()=>{
+    const [clubs,person,memberships] = await Promise.all([
+      result(supabase.from('cine_clubs').select('*').order('name')),
+      uid && result(supabase.from('cine_people').select('handle').eq('id',uid).maybeSingle()),
+      uid ? result(supabase.from('cine_members').select('club').eq('member',uid)) : [],
+    ]);
+    return {clubs,person,memberships};
+  },[uid]));
+  const {clubs=[],person,memberships=[]} = query.data || {};
+  return <>
+    <Notice query={query}/>
+    {query.data && !person && <Link className="cine-pill primary mb-5" to={uid?'/profile':'/login'}>{uid?'Create a public profile':'Sign in'} to join and post</Link>}
+    {person && <details className="cine-panel mb-5"><summary className="cursor-pointer font-bold">Create a film club</summary>
+      <form className="mt-4 grid gap-3" onSubmit={async e=>{
+        e.preventDefault();
+        const form=e.currentTarget;
+        const fields=Object.fromEntries(new FormData(form));
+        if (await query.run(async()=>{
+          const row = await result(supabase.from('cine_clubs').insert(fields).select('id').single());
+          await result(supabase.from('cine_members').insert({club:row.id}));
+          setActive(row.id);
+        })) {form.reset();form.parentElement.open=false;}
+      }}>
+        <input className="cine-input" name="name" placeholder="Public club name" aria-label="Club name" required minLength={3} maxLength={50}/>
+        <input className="cine-input" name="description" placeholder="What do you watch?" aria-label="Club description" required maxLength={240}/>
+        <button disabled={query.busy} className="cine-pill primary">Create &amp; join</button>
+      </form>
+    </details>}
+    <div className="grid sm:grid-cols-2 gap-4">
+      {clubs.map(club=>{
+        const joined=memberships.some(m=>m.club===club.id);
+        const open=joined && active===club.id;
+        return <article className={'cine-panel '+(open?'sm:col-span-2 row-start-1':'')} key={club.id}>
+          <span className="material-symbols-outlined text-primary">forum</span>
+          <h2 className="text-2xl font-bold mt-4 break-words">{club.name}</h2>
+          <p className="text-on-surface-variant mt-1 mb-5 break-words">{club.description}</p>
+          {person && <div className="flex gap-2">
+            {joined && <button className="cine-pill primary" onClick={()=>setActive(open?null:club.id)}>{open?'Hide discussion':'Discussion'}</button>}
+            <button className="cine-pill" disabled={query.busy} onClick={async()=>{
+              if(await query.run(()=>result(joined
+                ? supabase.from('cine_members').delete().eq('member',uid).eq('club',club.id)
+                : supabase.from('cine_members').insert({club:club.id})))) setActive(joined?null:club.id);
+            }}>{joined?'Leave':'Join club'}</button>
+          </div>}
+          {open && <Discussion club={club} uid={uid}/>}
+        </article>;
+      })}
     </div>
-  );
+  </>;
+}
+
+function People({uid}) {
+  const [term,setTerm]=useState('');
+  const query=useCommunity(useCallback(async()=>{
+    const people=await result(supabase.from('cine_people').select('handle,bio').ilike('handle','%'+term+'%').order('handle').limit(40));
+    return {people};
+  },[term]));
+  return <>
+    <form className="flex gap-3 items-end mb-6" onSubmit={e=>{e.preventDefault();setTerm(e.currentTarget.elements.term.value.trim());}}>
+      <input className="cine-input" name="term" placeholder="Search public handles" aria-label="Public handle" maxLength={24} />
+      <button className="cine-pill">Search</button>
+    </form>
+    <Notice query={query}/>
+    {query.data?.people.length===0 && <p>No matching profiles yet.</p>}
+    {query.data?.people.map(p=><Link className="cine-panel block mb-3 break-words" key={p.handle} to={'/u/'+p.handle}>
+      <strong className="text-primary">@{p.handle}</strong><p>{p.bio}</p>
+    </Link>)}
+    <Link className="cine-pill mt-4" to={uid?'/profile':'/login'}>Set up your public profile</Link>
+  </>;
+}
+
+function Following({uid}) {
+  const query=useCommunity(useCallback(async()=>{
+    const ids=(await result(supabase.from('cine_follows').select('target').eq('follower',uid))).map(f=>f.target);
+    if (!ids.length) return {items:[],friends:[]};
+    const [items,friends]=await Promise.all([
+      result(supabase.from('cine_picks').select('*,cine_people(handle)').in('author',ids).order('created_at',{ascending:false}).limit(60)),
+      result(supabase.from('cine_people').select('handle').in('id',ids))
+    ]);
+    return {items,friends};
+  },[uid]));
+  return <>
+    <Notice query={query}/>
+    <div className="flex flex-wrap gap-2">{query.data?.friends.map(p=><Link className="cine-pill" key={p.handle} to={'/u/'+p.handle}>@{p.handle}</Link>)}</div>
+    {query.data?.items.length===0 && <p className="py-5">Follow people to see their published picks here.</p>}
+    {query.data && <Picks items={query.data.items}/>}
+  </>;
+}
+
+function PublicProfile({handle,uid}) {
+  const query=useCommunity(useCallback(async()=>{
+    const person=await result(supabase.from('cine_people').select('*').eq('handle',handle).single());
+    const [items,reviews,following]=await Promise.all([
+      result(supabase.from('cine_picks').select('*').eq('author',person.id).order('created_at',{ascending:false})),
+      result(supabase.from('cine_reviews').select('*').eq('author',person.id).order('created_at',{ascending:false})),
+      uid && result(supabase.from('cine_follows').select('target').eq('target',person.id).eq('follower',uid).maybeSingle()),
+    ]);
+    return {person,items,reviews,following};
+  },[uid,handle]));
+  const {person,items,reviews,following}=query.data||{};
+  return <>
+    <Notice query={query}/>
+    {person && <>
+      <h1 className="text-4xl font-bold break-words">@{person.handle}</h1>
+      <p className="mt-2 mb-5 break-words">{person.bio}</p>
+      <div className="flex gap-3 flex-wrap">
+        <Share path={'/u/'+handle}/>
+        {!uid ? <Link className="cine-pill" to="/login">Sign in to follow</Link> : uid!==person.id && <button disabled={query.busy} className="cine-pill primary" onClick={()=>query.run(()=>result(following
+          ? supabase.from('cine_follows').delete().eq('target',person.id).eq('follower',uid)
+          : supabase.from('cine_follows').insert({target:person.id})))}>{following?'Unfollow':'Follow'}</button>}
+      </div>
+      <h2 className="text-xl font-bold mt-8">Shared watchlist · {items.length}</h2><Picks items={items}/>
+      <h2 className="text-xl font-bold mt-8">Reviews · {reviews.length}</h2><Picks items={reviews}/>
+    </>}
+  </>;
+}
+
+export default function Community() {
+  const uid=useAuth().session?.user.id;
+  const {handle}=useParams();
+  const [params]=useSearchParams();
+  const tab=params.get('tab');
+  return <main className="max-w-4xl mx-auto px-4 py-10" key={uid||'guest'}>
+    {handle ? <PublicProfile handle={handle} uid={uid}/> : <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl font-black">Film clubs</h1><Link className="cine-pill primary" to="/match">Movie Match ↗</Link>
+      </div>
+      <nav className="flex gap-3 my-6 flex-wrap">
+        {['clubs','people','following'].map(t=><Link key={t} to={'/clubs?tab='+t} className={'cine-pill capitalize '+((tab||'clubs')===t?'primary':'')}>{t}</Link>)}
+      </nav>
+      {tab==='people'?<People uid={uid}/>:tab==='following'?(uid?<Following uid={uid}/>:<Link className="text-primary" to="/login">Sign in to follow friends</Link>):<Clubs uid={uid}/>}
+      <Preferences/>
+    </>}
+  </main>;
 }

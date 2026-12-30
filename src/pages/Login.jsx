@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/useAuth';
 import { fetchTrendingMovies } from '../services/tmdb';
 
-const BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
+import { matchId } from '../lib/match';
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 export default function Login() {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const navigate = useNavigate();
+  const [search]=useSearchParams();
+  const invite=search.get('match');
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +44,7 @@ export default function Login() {
       if (mode === 'signin') {
         const { error } = await signInWithEmail(email, password);
         if (error) throw error;
-        navigate('/');
+        navigate(matchId(invite)?'/match/'+invite:'/');
       } else {
         const { error } = await signUpWithEmail(email, password);
         if (error) throw error;
@@ -61,6 +64,10 @@ export default function Login() {
     setMessage('');
     setError('');
     try {
+      try {
+        if (matchId(invite)) sessionStorage.setItem('cine.match', invite);
+        else sessionStorage.removeItem('cine.match');
+      } catch { /* The default return route still works without storage. */ }
       const { error } = await signInWithGoogle();
       if (error) throw error;
     } catch (err) {

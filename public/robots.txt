@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /match/
+Disallow: /profile
+Disallow: /login
+Sitemap: https://cine-swipe-app.vercel.app/sitemap.xml

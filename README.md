@@ -20,6 +20,18 @@
 
 Browse as a guest or sign in with Google or email to keep a personal watchlist and save actors. Drag a card with your mouse, flick it on a touchscreen, or use the buttons at the bottom of the card.
 
+## Pick a film together
+
+| In the app | What to try |
+| --- | --- |
+| Swipe | Narrow the deck by language, genre, release year, runtime or rating. Undo a swipe or preview a trailer in place. |
+| Movie details | Check subscription, free, rental and purchase options for your region. Availability comes from JustWatch via TMDB and may change. |
+| Movie Match | Pass one phone between two players or privately share an invitation. Both players see their mutual likes. |
+| Profile | Publish a handle and individual picks. Your saved movies and actors stay private. |
+| Clubs | Join a discussion, follow a friend, browse their recommendations or post a star rating and review. |
+
+The deck uses the last 100 choices stored in this browser for each account or guest. It loads the next page as the deck runs low. The installed web app caches the interface and up to 75 recent images for seven days. Discovery, accounts and community features require a connection.
+
 ## Screenshots
 
 <table>
@@ -36,7 +48,7 @@ Browse as a guest or sign in with Google or email to keep a personal watchlist a
     </td>
     <td width="50%" valign="top">
       <a href="docs/screenshots/clubs.jpg"><img src="docs/screenshots/clubs.jpg" width="100%" alt="Film Clubs preview showing Sci-Fi Seekers, Horror Hounds and other sample groups"></a>
-      <br><strong>Film Clubs</strong> · Preview genre communities and suggested friends using sample data.
+      <br><strong>Film Clubs</strong> · Earlier preview of the clubs screen. The current version uses member discussions.
     </td>
   </tr>
 </table>
@@ -78,6 +90,14 @@ Open [localhost:5173](http://localhost:5173) or the address printed by Vite. Res
 
 If Google sign-in cannot reach the service, check that the Supabase project is active and that both public settings belong to the same project.
 
+### Enable community features
+
+After the saved-list schema, run [the community migration](supabase/migrations/202612300001_community.sql) once on a fresh project. Skip it if the community tables already exist. This creates four starter clubs. Verify access with two separate accounts before releasing changes to these policies.
+
+- Anyone can read a published handle, bio, picks and reviews. Club discussions require membership.
+- The first other signed-in account to accept a Movie Match link fills the second seat. Access expires after 24 hours. Ending an active room deletes both sets of votes. Expiry alone does not purge rows.
+- Usage and error counts are opt-in and respect Do Not Track. Review totals in the Supabase SQL editor with `select day, event, total from public.cine_metrics order by day desc;`. These counters exclude titles, URLs and user IDs and are unsuitable for billing.
+
 ## Development
 
 CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB supplies movie data and artwork. Supabase handles accounts and saved lists.
@@ -96,7 +116,15 @@ CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB s
 
 [Feed.jsx](src/pages/Feed.jsx) advances the deck immediately and sends watchlist saves in the background. [Gesture tests](tests/swipe.test.js) cover both directions, short flicks, reversals and vertical movement.
 
+### Android and installation
+
+Use Node 22, JDK 21 and the Android SDK. Configure the same public environment variables as the web app. Run `npm run app:sync` to open Android Studio or `npm run android:debug` on Windows for a test APK. On macOS or Linux run `npm run android:sync`, then `cd android && bash gradlew :app:assembleDebug`. The debug APK is under `android/app/build/outputs/apk/debug/`. Use a separate private release key for store distribution.
+
+For the web app, visit the HTTPS site and choose **Install app** or **Add to Home Screen** in a supported browser.
+
 ### Deployment
+
+[GitHub Actions](.github/workflows/verify.yml) runs the web checks, [three-account privacy tests](tests/community.sql) on disposable PostgreSQL and an Android debug build on pull requests and pushes to main. Vercel runs `npm run check` before publishing. This checks lint, tests and the production web build. The separate Android job uses no production credentials.
 
 Set the same public environment variables on the host before building, then serve `dist/`. On Vercel, [vercel.json](vercel.json) routes deep links back to the app so refreshing a movie page works.
 
