@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { VibeContext } from './useVibe';
+import { useState, useCallback } from 'react';
 
 /**
  * Vibe definitions — each mood maps to TMDB genre IDs and a visual theme.
@@ -47,32 +48,10 @@ const VIBE_PRESETS = {
   },
 };
 
-const VibeContext = createContext(null);
-
 export function VibeProvider({ children }) {
   const [activeVibe, setActiveVibe] = useState(null); // key from VIBE_PRESETS or null
-  const [hasCompletedVibeCheck, setHasCompletedVibeCheck] = useState(false);
-  const [showVibeOverlay, setShowVibeOverlay] = useState(false);
 
-  const selectVibe = useCallback((vibeKey) => {
-    setActiveVibe(vibeKey);
-    setHasCompletedVibeCheck(true);
-    setShowVibeOverlay(false);
-  }, []);
-
-  const resetVibe = useCallback(() => {
-    setActiveVibe(null);
-    setHasCompletedVibeCheck(false);
-  }, []);
-
-  const openVibeCheck = useCallback(() => {
-    setShowVibeOverlay(true);
-  }, []);
-
-  const closeVibeCheck = useCallback(() => {
-    setShowVibeOverlay(false);
-  }, []);
-
+  const resetVibe = useCallback(() => setActiveVibe(null), []);
   const currentVibe = activeVibe ? VIBE_PRESETS[activeVibe] : null;
 
   return (
@@ -81,21 +60,11 @@ export function VibeProvider({ children }) {
         activeVibe,
         currentVibe,
         vibePresets: VIBE_PRESETS,
-        hasCompletedVibeCheck,
-        showVibeOverlay,
-        selectVibe,
+        selectVibe: setActiveVibe,
         resetVibe,
-        openVibeCheck,
-        closeVibeCheck,
       }}
     >
       {children}
     </VibeContext.Provider>
   );
-}
-
-export function useVibe() {
-  const ctx = useContext(VibeContext);
-  if (!ctx) throw new Error('useVibe must be inside <VibeProvider>');
-  return ctx;
 }

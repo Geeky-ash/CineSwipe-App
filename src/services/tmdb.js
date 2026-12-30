@@ -1,16 +1,16 @@
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
+const API_KEY = import.meta.env?.VITE_TMDB_API_KEY;
 const BASE_URL = 'https://api.themoviedb.org/3';
 
 export async function fetchTrendingMovies() {
   const res = await fetch(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}`);
   const data = await res.json();
-  return data.results;
+  return res.ok && Array.isArray(data.results) ? data.results : [];
 }
 
 export async function fetchUpcomingMovies() {
   const res = await fetch(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}`);
   const data = await res.json();
-  return data.results;
+  return res.ok && Array.isArray(data.results) ? data.results : [];
 }
 
 export async function fetchMovieTrailer(movieId) {
@@ -18,8 +18,7 @@ export async function fetchMovieTrailer(movieId) {
   if (!res.ok) return null;
   const data = await res.json();
   const trailer = data.results?.find((vid) => vid.type === 'Trailer' && vid.site === 'YouTube');
-  if (!trailer && data.results?.length > 0) return data.results[0].key;
-  return trailer ? trailer.key : null;
+  return trailer?.key ?? data.results?.find((vid) => vid.site === 'YouTube')?.key ?? null;
 }
 
 // Fix #3: Search TMDB directly — never touches the Supabase database
@@ -78,7 +77,7 @@ export async function fetchMoviesByGenres(genreIds = [], page = 1) {
   const res = await fetch(
     `${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${genres}&sort_by=popularity.desc&vote_count.gte=100&page=${page}&include_adult=false`
   );
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('TMDB genre request failed');
   const data = await res.json();
   return data.results || [];
 }

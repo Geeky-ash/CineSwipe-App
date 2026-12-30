@@ -39,3 +39,6 @@ android/build/
 android/local.properties
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
+
+# Local third-party agent skills
+.agents/skills/

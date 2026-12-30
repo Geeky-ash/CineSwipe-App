@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
-import { useVibe } from '../contexts/VibeContext';
+import { useAuth } from '../contexts/useAuth';
+import { useVibe } from '../contexts/useVibe';
 import {
   fetchTrendingMovies,
   fetchTopRatedMovies,
@@ -53,8 +53,7 @@ function ReelCard({ movie, isActive, onSave, onToggleMute, muted }) {
   const [saved, setSaved] = useState(false);
 
   const handleSave = async () => {
-    setSaved(true);
-    await onSave(movie);
+    if (await onSave(movie)) setSaved(true);
   };
 
   const handleLike = () => setLiked(l => !l);
@@ -209,7 +208,7 @@ const LOADER_ICONS = ['🎥', '🎞️', '🍿'];
 
 function DirectorsCutLoader({ vibeLabel }) {
   const [iconIndex, setIconIndex] = useState(0);
-  const randomQuote = useMemo(() => MOVIE_QUOTES[Math.floor(Math.random() * MOVIE_QUOTES.length)], []);
+  const [randomQuote] = useState(() => MOVIE_QUOTES[Math.floor(Math.random() * MOVIE_QUOTES.length)]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -260,11 +259,11 @@ export default function CineSnaps() {
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
-  const containerRef = useRef(null);
-  const observerRef = useRef(null);
+  const [container, setContainer] = useState(null);
 
   /* Fetch and interleave trending + top-rated, or genre-filtered if vibe active */
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
         setLoading(true);
@@ -289,26 +288,26 @@ export default function CineSnaps() {
         }
 
         const withTrailers = await Promise.all(
-          mixed.slice(0, 12).map(async (movie) => {
-            const key = await fetchMovieTrailer(movie.id);
+          [...new Map(mixed.map((movie) => [movie.id, movie])).values()].slice(0, 12).map(async (movie) => {
+            const key = await fetchMovieTrailer(movie.id).catch(() => null);
             return { ...movie, trailer_key: key };
           })
         );
 
-        setReels(withTrailers);
+        if (active) setReels(withTrailers);
       } catch (e) {
         console.error('CineSnaps load error:', e);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     load();
+    return () => { active = false; };
   }, [activeVibe, currentVibe]);
 
   /* IntersectionObserver to track active reel */
   useEffect(() => {
-    if (!reels.length) return;
-    observerRef.current?.disconnect();
+    if (!container || !reels.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -319,26 +318,27 @@ export default function CineSnaps() {
           }
         });
       },
-      { root: containerRef.current, threshold: 0.6 }
+      { root: container, threshold: 0.6 }
     );
 
-    const cards = containerRef.current?.querySelectorAll('[data-index]');
+    const cards = container?.querySelectorAll('[data-index]');
     cards?.forEach((el) => observer.observe(el));
-    observerRef.current = observer;
+
 
     return () => observer.disconnect();
-  }, [reels]);
+  }, [container, reels]);
 
   const saveToWatchlist = useCallback(async (movie) => {
+    if (!session?.user) return alert('Sign in to save movies.');
     const { error } = await supabase.from('Watchlist').upsert({
       movie_id: movie.id,
       title: movie.title,
       poster_path: movie.poster_path,
       user_id: session?.user?.id ?? null,
       created_at: new Date().toISOString(),
-    });
-    if (error) console.error('[CineSnaps Watchlist]', error.message);
-    else console.log('[CineSnaps] ✅ Saved:', movie.title);
+    }, { onConflict: 'user_id,movie_id' });
+    if (error) alert('Could not save movie. Please try again.');
+    return !error;
   }, [session]);
 
   /* ─── Cross-dissolve wrapper ──────────────────────────────────────────── */
@@ -362,10 +362,11 @@ export default function CineSnaps() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6 }}
-          ref={containerRef}
+          ref={setContainer}
           className="w-full h-[100dvh] overflow-y-scroll snap-y snap-mandatory touch-pan-y"
           style={{ scrollSnapType: 'y mandatory', overscrollBehavior: 'contain' }}
         >
+          {!reels.length && <p className="p-12 text-center">No clips available. Try again later.</p>}
           {reels.map((movie, i) => (
             <div key={movie.id} data-index={i} className="snap-start snap-always">
               <ReelCard

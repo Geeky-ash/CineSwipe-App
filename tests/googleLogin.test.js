@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startGoogleLogin } from '../src/lib/googleLogin.js';
+
+const origin = 'http://localhost:5173';
+const project = 'https://project.example';
+
+test('an unavailable project or disabled provider keeps the user on the login page', async (t) => {
+  const signInWithOAuth = t.mock.fn();
+  const login = () => startGoogleLogin({ auth: { signInWithOAuth } }, project, 'public', origin);
+  const request = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('DNS'); });
+  await assert.rejects(login(), /reach the sign-in service/);
+  request.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  await assert.rejects(login(), /reach the sign-in service/);
+  request.mock.mockImplementation(async () => Response.json({ external: { google: false } }));
+  await assert.rejects(login(), /disabled/);
+  assert.equal(signInWithOAuth.mock.callCount(), 0);
+});
+
+test('enabled Google sign-in uses Supabase and returns to the current app origin', async (t) => {
+  const signInWithOAuth = t.mock.fn(() => ({ error: null }));
+  const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ external: { google: true } }));
+  await startGoogleLogin({ auth: { signInWithOAuth } }, project + '/', 'public', origin);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.equal(url, project + '/auth/v1/settings');
+  assert.equal(options.headers.apikey, 'public');
+  assert.deepEqual(signInWithOAuth.mock.calls[0].arguments, [
+    { provider: 'google', options: { redirectTo: origin } },
+  ]);
+});

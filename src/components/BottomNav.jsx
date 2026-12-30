@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 const TABS = [
   { path: '/',         icon: 'swipe',        label: 'Swipe' },
   { path: '/discover', icon: 'explore',      label: 'Discover' },
+  { path: '/cinesnaps', icon: 'movie', label: 'Snaps' },
   { path: '/clubs',    icon: 'movie_filter',  label: 'Film Clubs' },
   { path: '/profile',  icon: 'person',       label: 'Profile' },
 ];
@@ -37,7 +38,7 @@ export default function BottomNav() {
             <button
               key={tab.path}
               onClick={() => navigate(tab.path)}
-              className="relative flex flex-col items-center gap-0.5 min-w-[64px] py-1 transition-all active:scale-90"
+              className="relative flex flex-col items-center gap-0.5 flex-1 min-w-0 py-1 transition-all active:scale-90"
             >
               {/* Active pill glow */}
               {active && (

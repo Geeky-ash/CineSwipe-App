@@ -1,56 +1,52 @@
--- ============================================
--- CineSwipe Supabase Schema (Fix Run)
--- Run this in: Supabase Dashboard > SQL Editor
--- This handles an EXISTING Watchlist table
--- ============================================
+-- Apply in the Supabase SQL editor. Existing guest rows remain private.
+begin;
 
--- 1. Add user_id column if it doesn't already exist
-ALTER TABLE "Watchlist"
-  ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+create table if not exists public."Watchlist" (
+  id uuid primary key default gen_random_uuid(),
+  movie_id bigint not null,
+  title text not null,
+  poster_path text,
+  created_at timestamptz default now()
+);
+alter table public."Watchlist" add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
--- 2. Disable Row Level Security so guest saves work instantly
-ALTER TABLE "Watchlist" DISABLE ROW LEVEL SECURITY;
-
--- 3. (Optional) Unique index to prevent duplicate saves per user
---    Only runs if it doesn't exist yet
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_indexes
-    WHERE tablename = 'Watchlist'
-    AND indexname = 'watchlist_unique_user_movie'
-  ) THEN
-    CREATE UNIQUE INDEX watchlist_unique_user_movie
-      ON "Watchlist" (user_id, movie_id)
-      WHERE user_id IS NOT NULL;
-  END IF;
-END $$;
-
--- ============================================
--- 4. Saved Actors Table
--- ============================================
-CREATE TABLE IF NOT EXISTS "SavedActors" (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  actor_id BIGINT NOT NULL,
-  name TEXT NOT NULL,
-  profile_path TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+create table if not exists public."SavedActors" (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  actor_id bigint not null,
+  name text not null,
+  profile_path text,
+  created_at timestamptz default now()
 );
 
--- 5. Disable RLS for SavedActors (Local Dev)
-ALTER TABLE "SavedActors" DISABLE ROW LEVEL SECURITY;
+-- Full unique indexes allow PostgREST to infer the upsert conflict target.
+create unique index if not exists watchlist_owner_movie_idx
+  on public."Watchlist" (user_id, movie_id);
+alter table public."Watchlist" enable row level security;
+revoke all on public."Watchlist" from anon, public;
+grant select, insert, update, delete on public."Watchlist" to authenticated;
+drop policy if exists owner_access on public."Watchlist";
+create policy owner_access on public."Watchlist" for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+drop policy if exists owner_boundary on public."Watchlist";
+create policy owner_boundary on public."Watchlist" as restrictive for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
--- 6. Unique index to prevent duplicate saves per user
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_indexes
-    WHERE tablename = 'SavedActors'
-    AND indexname = 'savedactors_unique_user_actor'
-  ) THEN
-    CREATE UNIQUE INDEX savedactors_unique_user_actor
-      ON "SavedActors" (user_id, actor_id)
-      WHERE user_id IS NOT NULL;
-  END IF;
-END $$;
+-- Full unique indexes allow PostgREST to infer the upsert conflict target.
+create unique index if not exists savedactors_owner_actor_idx
+  on public."SavedActors" (user_id, actor_id);
+alter table public."SavedActors" enable row level security;
+revoke all on public."SavedActors" from anon, public;
+grant select, insert, update, delete on public."SavedActors" to authenticated;
+drop policy if exists owner_access on public."SavedActors";
+create policy owner_access on public."SavedActors" for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+drop policy if exists owner_boundary on public."SavedActors";
+create policy owner_boundary on public."SavedActors" as restrictive for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+commit;

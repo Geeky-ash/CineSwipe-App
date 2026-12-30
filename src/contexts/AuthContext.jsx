@@ -1,48 +1,19 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { supabase, signInWithGoogle } from '../lib/supabase';
 
-const AuthContext = createContext(null);
+import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(undefined); // undefined = loading
-  const navigate = useNavigate();
+  const [session, setSession] = useState(supabase ? undefined : null); // undefined = loading
 
   useEffect(() => {
-    if (!supabase) {
-      setSession(null);
-      return;
-    }
-
-    // Get current session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    if (!supabase) return;
+    // INITIAL_SESSION also covers restoration without a second racing request.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, nextSession) => {
+      setSession(nextSession);
     });
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session);
-      if (event === 'SIGNED_IN') {
-        navigate('/profile');
-      }
-    });
-
     return () => subscription.unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const signInWithGoogle = () => {
-    if (!supabase) return Promise.reject(new Error('Supabase not configured'));
-    
-    // Dynamically use the correct Vercel URL in production, or localhost for local dev
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const siteUrl = isLocalhost ? window.location.origin : 'https://cine-swipe-app.vercel.app';
-
-    return supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: siteUrl }
-    });
-  };
 
   const signInWithEmail = (email, password) => {
     if (!supabase) return Promise.reject(new Error('Supabase not configured'));
@@ -65,5 +36,3 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-
-export const useAuth = () => useContext(AuthContext);

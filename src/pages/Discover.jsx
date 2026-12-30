@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchUpcomingMovies, fetchTrendingMovies, fetchTopRatedMovies, fetchMoviesByDirector, getGenreLabel, searchMovies } from '../services/tmdb';
+import { fetchUpcomingMovies, fetchTopRatedMovies, fetchMoviesByDirector, getGenreLabel, searchMovies } from '../services/tmdb';
 import StitchLoader from '../components/StitchLoader';
 
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
@@ -18,7 +18,6 @@ export default function Discover() {
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState('All');
   const [upcoming, setUpcoming] = useState([]);
-  const [trending, setTrending] = useState([]);
   const [topRated, setTopRated] = useState([]);
   const [directorMovies, setDirectorMovies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,14 +33,24 @@ export default function Discover() {
 
   /* Debounced search */
   useEffect(() => {
-    if (!query.trim()) { setSearchResults([]); return; }
+    let active = true;
+    setSearchResults([]);
+    setSearching(query.trim().length >= 2);
+    if (query.trim().length < 2) return;
     const timeout = setTimeout(async () => {
-      setSearching(true);
-      const results = await searchMovies(query);
-      setSearchResults(results);
-      setSearching(false);
+      try {
+        const results = await searchMovies(query);
+        if (active) setSearchResults(results);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (active) setSearching(false);
+      }
     }, 400);
-    return () => clearTimeout(timeout);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
   }, [query]);
 
   // Handle Genre Filters
@@ -51,6 +60,7 @@ export default function Discover() {
       return;
     }
     
+    let active = true;
     const genreMap = {
       'Cyberpunk': [878, 28],
       'Neo-Noir': [80, 9648],
@@ -63,27 +73,27 @@ export default function Discover() {
       try {
         const { fetchMoviesByGenres } = await import('../services/tmdb');
         const results = await fetchMoviesByGenres(genreMap[activeFilter] || [878], 1);
-        setFilterResults(results);
+        if (active) setFilterResults(results);
       } catch (err) {
+        if (active) setFilterResults([]);
         console.error(err);
       } finally {
-        setFiltering(false);
+        if (active) setFiltering(false);
       }
     };
     
     fetchFiltered();
+    return () => { active = false; };
   }, [activeFilter]);
 
   useEffect(() => {
     Promise.all([
       fetchUpcomingMovies(), 
-      fetchTrendingMovies(), 
       fetchTopRatedMovies(),
       fetchMoviesByDirector(12453)
     ])
-      .then(([up, tr, top, wkw]) => {
+      .then(([up, top, wkw]) => {
         setUpcoming(up.slice(0, 10));
-        setTrending(tr.slice(0, 12));
         setTopRated(top.slice(0, 6));
         setDirectorMovies(wkw.slice(0, 3));
       })
@@ -124,7 +134,7 @@ export default function Discover() {
         </div>
       </div>
 
-      {query.trim().length > 0 ? (
+      {query.trim().length >= 2 ? (
         <div className="max-w-[1800px] mx-auto px-4 lg:px-12 pb-20 w-full min-h-[50vh]">
           <h2 className="font-headline text-lg font-bold mb-6 text-on-surface-variant">Search Results</h2>
           {searchResults.length > 0 ? (

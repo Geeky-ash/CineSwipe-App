@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchMovieDetails } from '../services/tmdb';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/original';
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
@@ -431,22 +431,35 @@ export default function MovieDetails() {
   const [saved, setSaved] = useState(false);
   const [savedActors, setSavedActors] = useState([]);
 
+  const userId = session?.user?.id;
   useEffect(() => {
+    let active = true;
     async function init() {
-      const data = await fetchMovieDetails(id);
-      setMovie(data);
-      setLoading(false);
-      if (session?.user && data) {
-        const { data: watchData } = await supabase
-          .from('Watchlist').select('id').eq('movie_id', data.id).eq('user_id', session.user.id).maybeSingle();
-        if (watchData) setSaved(true);
-        const { data: actorData } = await supabase
-          .from('SavedActors').select('actor_id').eq('user_id', session.user.id);
-        if (actorData) setSavedActors(actorData.map((a) => a.actor_id));
+      setLoading(true);
+      setSaved(false);
+      setSavedActors([]);
+      try {
+        const data = await fetchMovieDetails(id);
+        if (!active) return;
+        setMovie(data);
+        if (!userId || !data) return;
+        const [watch, actors] = await Promise.all([
+          supabase.from('Watchlist').select('movie_id').eq('movie_id', data.id).eq('user_id', userId).maybeSingle(),
+          supabase.from('SavedActors').select('actor_id').eq('user_id', userId),
+        ]);
+        if (!active) return;
+        setSaved(Boolean(watch.data));
+        setSavedActors((actors.data ?? []).map((actor) => actor.actor_id));
+      } catch (error) {
+        console.error(error);
+        if (active) setMovie(null);
+      } finally {
+        if (active) setLoading(false);
       }
     }
     init();
-  }, [id, session]);
+    return () => { active = false; };
+  }, [id, userId]);
 
   const handleSave = async () => {
     if (!session?.user) {
@@ -454,16 +467,19 @@ export default function MovieDetails() {
       return;
     }
     setSaving(true);
-    if (saved) {
-      await supabase.from('Watchlist').delete().eq('movie_id', movie.id).eq('user_id', session.user.id);
-      setSaved(false);
-    } else {
-      await supabase.from('Watchlist').insert({
+    try {
+      const { error } = saved
+        ? await supabase.from('Watchlist').delete().eq('movie_id', movie.id).eq('user_id', session.user.id)
+        : await supabase.from('Watchlist').upsert({
         movie_id: movie.id, user_id: session.user.id, title: movie.title, poster_path: movie.poster_path,
-      });
-      setSaved(true);
+        }, { onConflict: 'user_id,movie_id' });
+      if (error) throw error;
+      setSaved(!saved);
+    } catch {
+      alert('Could not update your watchlist. Please try again.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleSaveActor = async (person) => {
@@ -472,15 +488,15 @@ export default function MovieDetails() {
       return;
     }
     const isSaved = savedActors.includes(person.id);
-    if (isSaved) {
-      setSavedActors((prev) => prev.filter((aid) => aid !== person.id));
-      await supabase.from('SavedActors').delete().eq('actor_id', person.id).eq('user_id', session.user.id);
-    } else {
-      setSavedActors((prev) => [...prev, person.id]);
-      await supabase.from('SavedActors').insert({
-        actor_id: person.id, user_id: session.user.id, name: person.name, profile_path: person.profile_path,
-      });
-    }
+    const { error } = isSaved
+      ? await supabase.from('SavedActors').delete().eq('actor_id', person.id).eq('user_id', session.user.id)
+      : await supabase.from('SavedActors').upsert({
+          actor_id: person.id, user_id: session.user.id, name: person.name, profile_path: person.profile_path,
+        }, { onConflict: 'user_id,actor_id' });
+    if (error) return alert('Could not update saved actors. Please try again.');
+    setSavedActors((prev) => isSaved
+      ? prev.filter((aid) => aid !== person.id)
+      : [...new Set([...prev, person.id])]);
   };
 
   if (loading) {

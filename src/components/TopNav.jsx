@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 const TABS = [
   { path: '/', label: 'Swipe' },
@@ -69,7 +69,7 @@ export default function TopNav() {
           </button>
 
           <button
-            onClick={() => setShowDropdown(!showDropdown)}
+            onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
             className="flex items-center justify-center w-10 h-10 rounded-full glass-panel ghost-border hover:bg-surface-container-highest transition-all relative"
           >
             {session?.user?.user_metadata?.avatar_url ? (
@@ -104,7 +104,7 @@ export default function TopNav() {
                   My Reviews
                 </button>
                 <button
-                  onClick={() => { setShowDropdown(false); navigate('/profile'); }}
+                  onClick={() => { setShowDropdown(false); navigate('/profile', { state: { settings: true } }); }}
                   className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-sm text-on-surface w-full text-left font-medium"
                 >
                   <span className="material-symbols-outlined text-[18px]">settings</span>
@@ -189,7 +189,7 @@ export default function TopNav() {
             </button>
 
             <button
-              onClick={() => setShowDropdown(!showDropdown)}
+              onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
               className="flex items-center justify-center w-10 h-10 rounded-full glass-panel ghost-border hover:bg-surface-container-highest transition-all relative"
             >
               {session?.user?.user_metadata?.avatar_url ? (
@@ -224,7 +224,7 @@ export default function TopNav() {
                     My Reviews
                   </button>
                   <button
-                    onClick={() => { setShowDropdown(false); navigate('/profile'); }}
+                    onClick={() => { setShowDropdown(false); navigate('/profile', { state: { settings: true } }); }}
                     className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/5 transition-colors text-sm text-on-surface w-full text-left font-medium"
                   >
                     <span className="material-symbols-outlined text-[18px]">settings</span>

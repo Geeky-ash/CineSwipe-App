@@ -1,147 +1,107 @@
-# 🎬 CineSwipe-App
+<h1 align="center">CineSwipe</h1>
 
-A modern, interactive movie discovery web application built with React and Vite. Swipe through movies, discover new releases, and manage your watchlist with ease!
+<p align="center">
+  <strong>What are we watching tonight?</strong><br>
+  Pick a mood, swipe through films and keep a shortlist for movie night.
+</p>
 
-## 🌟 Features
+<p align="center">
+  <a href="https://cine-swipe-app.vercel.app/"><strong>Open CineSwipe ↗</strong></a>
+  &nbsp; · &nbsp; <a href="#screenshots">Screenshots</a>
+  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
+  &nbsp; · &nbsp; <a href="#development">Development</a>
+</p>
 
-- **Movie Discovery**: Browse and discover movies with detailed information
-- **Interactive Swiping**: Swipe through movies with smooth animations
-- **Watchlist Management**: Add/remove movies to your personal watchlist
-- **User Authentication**: Secure user accounts via Supabase
-- **Responsive Design**: Fully responsive UI that works on all devices
-- **Real-time Updates**: Instant synchronization with Supabase backend
-- **PWA Ready**: Progressive Web App support for mobile-like experience
-- **Smooth Animations**: Beautiful transitions and interactions with Framer Motion
+[![CineSwipe showing a Spider-Man movie card, the skip, save and details buttons, and the library sidebar](docs/screenshots/swipe.jpg)](https://cine-swipe-app.vercel.app/)
 
-## 🚀 Live Demo
+<p align="center">
+  <strong>← Skip</strong> &nbsp;&nbsp; · &nbsp;&nbsp; <strong>ⓘ See details</strong> &nbsp;&nbsp; · &nbsp;&nbsp; <strong>Save →</strong>
+</p>
 
-Visit the live application: [CineSwipe-App](https://cine-swipe-app.vercel.app)
+Browse as a guest or sign in with Google or email to keep a personal watchlist and save actors. Drag a card with your mouse, flick it on a touchscreen, or use the buttons at the bottom of the card.
 
-## 🛠️ Tech Stack
+## Screenshots
 
-### Frontend
-- **React** 19.2.4 - UI library
-- **Vite** 5.4.21 - Build tool with HMR
-- **Tailwind CSS** 3.4.19 - Utility-first CSS
-- **Framer Motion** 12.38.0 - Animation library
-- **React Router** 7.13.2 - Client-side routing
-- **Lucide React** 1.7.0 - Icon library
-- **React Player** 3.4.0 - Video playback
+<table>
+  <tr>
+    <td colspan="2">
+      <a href="docs/screenshots/discover.jpg"><img src="docs/screenshots/discover.jpg" width="100%" alt="Discover search, genre filters and five movie posters in Late Night Thrills"></a>
+      <br><strong>Discover</strong> · Search by title, actor or director, or browse a collection like <em>Late Night Thrills</em>.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/details.jpg"><img src="docs/screenshots/details.jpg" width="100%" alt="Movie details showing the poster, director, runtime, genres and plot overview"></a>
+      <br><strong>Movie details</strong> · Check the runtime, read the synopsis and explore the cast and reviews.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/clubs.jpg"><img src="docs/screenshots/clubs.jpg" width="100%" alt="Film Clubs preview showing Sci-Fi Seekers, Horror Hounds and other sample groups"></a>
+      <br><strong>Film Clubs</strong> · Preview genre communities and suggested friends using sample data.
+    </td>
+  </tr>
+</table>
 
-### Backend
-- **Supabase** - Backend-as-a-Service (Authentication, Database, Real-time)
+<sub>These screenshots show the <a href="https://cine-swipe-app.vercel.app/">live demo</a>. The local swipe deck has updated controls and movie metadata. Open a gallery image for the full-size view.</sub>
 
-### Build Tools
-- **ESLint** - Code quality
-- **PostCSS** - CSS processing
-- **PWA Plugin** - Progressive Web App support
+**Want to narrow it down?** Use **Choose mood** on the swipe page to filter the deck. Try **Feel-Good** for a lighter evening or **Spooky & Dark** for a thriller. Open [CineSnaps](https://cine-swipe-app.vercel.app/cinesnaps) to watch trailers before you decide.
 
-## 📦 Installation
+## Run locally
 
-### Prerequisites
-- Node.js (v16 or higher)
-- npm or yarn
+Use Node.js 22 or later and npm. A [TMDB API key](https://www.themoviedb.org/settings/api) is enough to explore the movie catalogue as a guest.
 
-### Steps
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Geeky-ash/CineSwipe-App.git
-   cd CineSwipe-App
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Environment Setup**
-   Create a `.env.local` file in the root directory and add your Supabase credentials:
-   ```env
-   VITE_SUPABASE_URL=your_supabase_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
-
-4. **Start development server**
-   ```bash
-   npm run dev
-   ```
-   The app will be available at `http://localhost:5173`
-
-## 📝 Available Scripts
-
-- `npm run dev` - Start development server with HMR
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build locally
-- `npm run lint` - Run ESLint to check code quality
-
-## 📂 Project Structure
-
-```
-CineSwipe-App/
-├── src/                    # Source code
-├── public/                 # Static assets
-├── index.html             # Entry HTML file
-├── package.json           # Project dependencies
-├── vite.config.js        # Vite configuration
-├── tailwind.config.js    # Tailwind CSS configuration
-├── postcss.config.js     # PostCSS configuration
-├── eslint.config.js      # ESLint configuration
-├── vercel.json           # Vercel deployment config
-└── supabase_schema.sql   # Database schema
+```sh
+git clone https://github.com/Geeky-ash/CineSwipe-App.git
+cd CineSwipe-App
+npm ci
 ```
 
-## 🗄️ Database Schema
+Create `.env.local` beside `package.json`. Replace the first value with your TMDB v3 API key. Leave the Supabase values empty for guest browsing.
 
-The project includes a Supabase database schema (`supabase_schema.sql`) that sets up:
-- User profiles
-- Movie data tables
-- Watchlist management
-- Real-time subscriptions
-
-## 🚀 Deployment
-
-The application is deployed on **Vercel**. Any push to the main branch will trigger an automatic deployment.
-
-### Manual Deployment
-```bash
-npm run build
-# Deploy the 'dist' folder to your hosting service
+```dotenv
+VITE_TMDB_API_KEY=your_tmdb_v3_api_key
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 ```
 
-## 🔐 Authentication
+```sh
+npm run dev
+```
 
-User authentication is handled via Supabase Auth. The app supports:
-- Email/password authentication
-- Session management
-- Secure token handling
+Open [localhost:5173](http://localhost:5173) or the address printed by Vite. Restart the dev server whenever you change `.env.local`.
 
-## 🎨 Styling
+### Enable sign-in and saved lists
 
-The project uses **Tailwind CSS** for styling with a custom configuration. Refer to `tailwind.config.js` for customization options.
+1. Fill in the Supabase project URL and its **publishable or anon key**. Vite exposes `VITE_` values to browsers. Keep service role keys and OAuth client secrets out of these variables.
+2. Run [supabase_schema.sql](supabase_schema.sql) in the Supabase SQL editor. It creates `Watchlist` and `SavedActors` with owner-only access and unique indexes. For an existing database, back it up first and resolve duplicate user/movie or user/actor pairs before applying the indexes.
+3. Enable the email and Google providers in Supabase Auth. For Google, register the callback URL shown by Supabase as an authorized redirect URI in your Google OAuth client.
+4. In Supabase Auth, add your app origins to the redirect allow list. Include the exact local address, such as `http://localhost:5173`, and your deployed URL.
 
-## 📱 PWA Support
+If Google sign-in cannot reach the service, check that the Supabase project is active and that both public settings belong to the same project.
 
-The application includes PWA capabilities for offline support and app-like experience on mobile devices. Configure via `vite-plugin-pwa`.
+## Development
 
-## 🐛 Known Issues & Troubleshooting
+CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB supplies movie data and artwork. Supabase handles accounts and saved lists.
 
-- Ensure your Supabase credentials are correctly set in `.env.local`
-- Clear browser cache if styles don't load properly
-- Check console for Supabase connection errors
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `node --test` | Test swipe gestures, TMDB responses and Google sign-in handling |
+| `npm run lint` | Check the source with ESLint |
+| `npm run build` | Create the production bundle in `dist/` |
+| `npm run preview` | Serve the latest production build locally |
 
-## 📄 License
+### How the swipe deck works
 
-This project is private and maintained by Geeky-ash.
+[SwipeDeck.jsx](src/components/SwipeDeck.jsx) keeps the current card and the next two films ready. During a drag, motion values update the card position, tilt and labels without re-rendering the feed. At release, [swipe.js](src/lib/swipe.js) checks horizontal distance and velocity. A short, fast flick counts, while a mostly vertical gesture leaves the card in place.
 
-## 🤝 Contributing
+[Feed.jsx](src/pages/Feed.jsx) advances the deck immediately and sends watchlist saves in the background. [Gesture tests](tests/swipe.test.js) cover both directions, short flicks, reversals and vertical movement.
 
-Contributions are welcome! Please feel free to submit pull requests.
+### Deployment
 
-## 📧 Contact
-
-For questions or suggestions, please reach out via GitHub or the repository issues.
+Set the same public environment variables on the host before building, then serve `dist/`. On Vercel, [vercel.json](vercel.json) routes deep links back to the app so refreshing a movie page works.
 
 ---
 
-**Happy Swiping! 🎬✨**
+Maintained by [Geeky-ash](https://github.com/Geeky-ash) · [Report an issue](https://github.com/Geeky-ash/CineSwipe-App/issues)
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const MOVIE_QUOTES = [
@@ -22,10 +22,7 @@ const LOADER_ICONS = ['🎥', '🎞️', '🍿'];
 
 export default function StitchLoader({ vibeLabel }) {
   const [iconIndex, setIconIndex] = useState(0);
-  const randomQuote = useMemo(
-    () => MOVIE_QUOTES[Math.floor(Math.random() * MOVIE_QUOTES.length)],
-    []
-  );
+  const [randomQuote] = useState(() => MOVIE_QUOTES[Math.floor(Math.random() * MOVIE_QUOTES.length)]);
 
   useEffect(() => {
     const interval = setInterval(() => {

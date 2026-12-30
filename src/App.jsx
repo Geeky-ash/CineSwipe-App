@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { useAuth } from './contexts/useAuth';
+import { AuthProvider } from './contexts/AuthContext';
 import { VibeProvider } from './contexts/VibeContext';
 import Feed from './pages/Feed';
 import Clubs from './pages/Clubs';
@@ -9,9 +10,9 @@ import Login from './pages/Login';
 import MovieDetails from './pages/MovieDetails';
 import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
-import VibeCheck from './components/VibeCheck';
 import StitchLoader from './components/StitchLoader';
 
+const CineSnaps = lazy(() => import('./pages/CineSnaps'));
 const Discover = lazy(() => import('./pages/Discover'));
 const Profile = lazy(() => import('./pages/Profile'));
 
@@ -71,7 +72,9 @@ function AnimatedRoutes() {
             </Suspense>
           ) : <Navigate to="/login" replace />
         } />
-        <Route path="/cinesnaps" element={<Navigate to="/" replace />} />
+        <Route path="/cinesnaps" element={
+          <Suspense fallback={<StitchLoader />}><CineSnaps /></Suspense>
+        } />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
@@ -87,7 +90,7 @@ function MainLayout() {
       <TopNav />
       {/* On movie details, no top padding — backdrop extends behind transparent navbar.
           On all other routes, standard top padding for the fixed navbar. */}
-      <div className={`${isMovieDetails ? 'pt-0' : 'pt-14 lg:pt-16'} pb-24 lg:pb-0`}>
+      <div className={location.pathname === '/' ? '' : `${isMovieDetails ? 'pt-0' : 'pt-14 lg:pt-16'} pb-24 lg:pb-0`}>
         <AnimatedRoutes />
       </div>
       <BottomNav />

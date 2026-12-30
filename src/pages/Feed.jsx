@@ -1,365 +1,157 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, useMotionValue, useTransform, useAnimation } from 'framer-motion';
-import { fetchTrendingMovies, fetchTopRatedMovies, fetchMoviesByGenres } from '../services/tmdb';
+import { fetchMoviesByGenres } from '../services/tmdb';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
-import { useVibe } from '../contexts/VibeContext';
-import StitchLoader from '../components/StitchLoader';
-
-
-
-import { forwardRef } from 'react';
-
-const HeroCard = forwardRef(({ movie, isFront, isSecond, onSwipeRight, onSwipeLeft, color }, ref) => {
-  const navigate = useNavigate();
-  const x = useMotionValue(0);
-
-  // Background adaptive blur
-  const bgBlur = useTransform(x, [-200, 0, 200], ['blur(15px)', 'blur(40px)', 'blur(15px)']);
-  const bgOpacity = useTransform(x, [-200, 0, 200], [0.4, 0.8, 0.4]);
-
-  const greenOpacity = useTransform(x, [0, 150], [0, 0.8]);
-  const redOpacity = useTransform(x, [0, -150], [0, 0.8]);
-  const rotate = useTransform(x, [-200, 200], [-8, 8]);
-  // We remove scaleFront, scaleSecond, opacitySecond as variants will handle the rest beautifully!
-
-  const handleDragEnd = (_, info) => {
-    if (info.offset.x > 100) onSwipeRight(movie);
-    else if (info.offset.x < -100) onSwipeLeft();
-  };
-
-  const variants = {
-    front:  { scale: 1, y: 0, opacity: 1, zIndex: 10 },
-    second: { scale: 0.95, y: 20, opacity: 0.4, zIndex: 5 },
-    hidden: { scale: 0.9, y: 40, opacity: 0, zIndex: 0 },
-    exit:   { scale: 0.9, opacity: 0, zIndex: -10, transition: { duration: 0.2 } },
-  };
-
-  const textVariants = {
-    front: { opacity: 1, transition: { delay: 0.1 } },
-    second: { opacity: 0 },
-    hidden: { opacity: 0 },
-    exit: { opacity: 0 },
-  };
-
-  let animationState = 'hidden';
-  if (isFront) animationState = 'front';
-  else if (isSecond) animationState = 'second';
-
-  return (
-    <motion.div
-      ref={ref}
-      className="absolute inset-0 origin-bottom"
-      variants={variants}
-      initial="hidden"
-      animate={animationState}
-      exit="exit"
-      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-      style={{
-        x: isFront ? x : 0,
-        rotate: isFront ? rotate : 0,
-        pointerEvents: isFront ? 'auto' : 'none',
-      }}
-      drag={isFront ? 'x' : false}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
-      onDragEnd={handleDragEnd}
-      whileDrag={{ cursor: 'grabbing' }}
-    >
-      {isFront && (
-        <motion.div 
-          className="fixed inset-0 z-[-1] pointer-events-none bg-cover bg-center transition-all duration-300"
-          style={{ 
-            backgroundImage: `url(https://image.tmdb.org/t/p/original${movie.poster_path})`,
-            filter: bgBlur,
-            opacity: bgOpacity,
-          }}
-        />
-      )}
-      
-      <div className="relative w-full h-full rounded-[32px] overflow-hidden stitch-card shadow-2xl"
-        style={{ boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.1), 0 30px 60px -15px ${color}50` }}
-      >
-        {/* Mobile Vertical Poster */}
-        <img
-          src={`https://image.tmdb.org/t/p/w780${movie.poster_path}`}
-          alt={movie.title}
-          loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none lg:hidden"
-        />
-        {/* Desktop Horizontal Cinematic Backdrop */}
-        <img
-          src={`https://image.tmdb.org/t/p/w1280${movie.backdrop_path || movie.poster_path}`}
-          alt={movie.title}
-          loading="lazy"
-          className="hidden lg:block absolute inset-0 w-full h-full object-cover pointer-events-none"
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10 pointer-events-none" />
-
-        {isFront && (
-          <>
-            <motion.div className="absolute inset-0 bg-green-500 mix-blend-multiply pointer-events-none" style={{ opacity: greenOpacity }} />
-            <motion.div className="absolute inset-0 bg-error mix-blend-multiply pointer-events-none" style={{ opacity: redOpacity }} />
-          </>
-        )}
-
-        {/* Neon Auteur Overlay */}
-        <motion.div 
-          variants={textVariants}
-          className="absolute bottom-8 left-6 right-6 pointer-events-none"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <span className="px-2 py-0.5 rounded bg-white/10 text-white text-[10px] font-headline font-bold uppercase tracking-widest backdrop-blur-md ghost-border">
-              4K ULTRA HD
-            </span>
-            <span className="px-2 py-0.5 rounded bg-white/10 text-primary text-[10px] font-headline font-bold uppercase tracking-widest backdrop-blur-md ghost-border">
-              HDR
-            </span>
-          </div>
-          
-          <h2 className="font-headline text-3xl lg:text-5xl font-black leading-tight text-white mb-2 tracking-tighter uppercase whitespace-normal break-words">
-            {movie.title}
-          </h2>
-          
-          <p className="text-primary text-[10px] font-headline font-bold uppercase tracking-[0.2em] mb-4">
-            {movie.release_date?.slice(0, 4)} • SCI-FI NOIR • 142 MIN
-          </p>
-          
-          <p className="text-on-surface-variant text-sm line-clamp-2 max-w-[90%] font-body leading-relaxed mb-6">
-            {movie.overview}
-          </p>
-          
-          {/* Gesture Buttons */}
-          <div className="flex items-center gap-4 pointer-events-auto">
-            <button
-              onClick={(e) => { e.stopPropagation(); onSwipeLeft(); }}
-              className="w-14 h-14 rounded-2xl glass-panel flex items-center justify-center ghost-border active:bg-surface-container-high transition-colors"
-            >
-              <span className="material-symbols-outlined text-on-surface-variant text-2xl">close</span>
-            </button>
-            
-            <button
-              onClick={(e) => { e.stopPropagation(); onSwipeRight(movie); }}
-              className="w-16 h-16 rounded-2xl flex items-center justify-center bg-primary transition-transform active:scale-95"
-              style={{
-                boxShadow: '0 0 40px rgba(255,138,169,0.5)',
-              }}
-            >
-              <span className="material-symbols-outlined text-on-primary-fixed text-3xl filled">favorite</span>
-            </button>
-            
-            <button
-              onClick={(e) => { e.stopPropagation(); navigate(`/movie/${movie.id}`); }}
-              className="w-14 h-14 rounded-2xl glass-panel flex items-center justify-center ghost-border active:bg-surface-container-high transition-colors ml-auto"
-            >
-              <span className="material-symbols-outlined text-on-surface-variant text-2xl">info</span>
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-});
+import { useAuth } from '../contexts/useAuth';
+import { useVibe } from '../contexts/useVibe';
+import SwipeDeck from '../components/SwipeDeck';
+import VibeCheck from '../components/VibeCheck';
 
 export default function Feed() {
   const { session } = useAuth();
-  const { currentVibe, activeVibe, selectVibe, resetVibe } = useVibe();
+  const { currentVibe } = useVibe();
+  const userId = session?.user?.id;
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [heroMovies, setHeroMovies] = useState([]);
-  const [saveStatus, setSaveStatus] = useState('');
+  const [saveStatus, setSaveStatus] = useState(null);
 
   const glowColor = currentVibe ? currentVibe.color : '#ff8aa9';
-  const dividerControls = useAnimation();
 
   useEffect(() => {
+    let active = true;
     async function loadData() {
       try {
         setLoading(true);
-        const discover = currentVibe ? await fetchMoviesByGenres(currentVibe.genreIds) : await fetchMoviesByGenres([28, 12, 878]);
-        setHeroMovies(discover.filter((m) => m.poster_path));
+        setLoadError(false);
+        if (!import.meta.env.VITE_TMDB_API_KEY) throw new Error('Missing VITE_TMDB_API_KEY');
+        const discover = await fetchMoviesByGenres(currentVibe?.genreIds ?? [28, 12, 878]);
+        if (active) setHeroMovies(discover.filter((m) => m.poster_path));
       } catch (e) {
-        console.error('Failed to load TMDB data:', e);
+        if (active) {
+          setLoadError(true);
+          setHeroMovies([]);
+          console.error('Failed to load TMDB data:', e);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadData();
-  }, [activeVibe, currentVibe]);
+    return () => { active = false; };
+  }, [currentVibe]);
 
-  const saveToWatchlist = async (movie) => {
-    setSaveStatus('Saving...');
-    const userId = session?.user?.id ?? null;
+  const handleSwipe = useCallback(async (movie, direction) => {
+    setHeroMovies(prev => prev[0]?.id === movie.id ? prev.slice(1) : prev);
+    if (direction !== 1) return;
     if (!userId) {
-      setSaveStatus('Sign in required');
-      setTimeout(() => setSaveStatus(''), 2000);
+      setSaveStatus({ message: 'Sign in to save movies' });
       return;
     }
-    const { error } = await supabase.from('Watchlist').upsert({
-      movie_id: movie.id,
-      title: movie.title,
-      poster_path: movie.poster_path,
-      user_id: userId,
-      created_at: new Date().toISOString(),
-    });
-    if (!error) {
-      setSaveStatus('Added to Watchlist!');
+    // Multiple saves may be in flight. Only the latest owns the status message.
+    const pending = { message: 'Saving...', pending: true };
+    setSaveStatus(pending);
+    let message;
+    try {
+      const { error } = await supabase.from('Watchlist').upsert({
+        movie_id: movie.id,
+        title: movie.title,
+        poster_path: movie.poster_path,
+        user_id: userId,
+        created_at: new Date().toISOString(),
+      }, { onConflict: 'user_id,movie_id' });
+      if (error) throw error;
+      message = 'Added to watchlist';
+    } catch {
+      message = 'Could not save movie';
     }
-    setTimeout(() => setSaveStatus(''), 2000);
-  };
+    setSaveStatus(current => current === pending ? { message } : current);
+  }, [userId]);
 
-  const triggerRebound = () => {
-    dividerControls.start({
-      opacity: [0.3, 0.9, 0.3],
-      boxShadow: [`0 0 5px ${glowColor}`, `0 0 25px ${glowColor}`, `0 0 5px ${glowColor}`],
-      transition: { duration: 0.4 },
-    });
-  };
-
-  const handleSwipeRight = (movie) => {
-    triggerRebound();
-    saveToWatchlist(movie);
-    setHeroMovies((prev) => prev.slice(1));
-  };
-
-  const handleSwipeLeft = () => {
-    triggerRebound();
-    setHeroMovies((prev) => prev.slice(1));
-  };
+  useEffect(() => {
+    if (!saveStatus || saveStatus.pending) return;
+    const timer = setTimeout(() => setSaveStatus(null), 2000);
+    return () => clearTimeout(timer);
+  }, [saveStatus]);
 
   return (
-    <AnimatePresence mode="wait">
-      {loading ? (
-        <motion.div key="loader" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-          <StitchLoader vibeLabel={currentVibe ? `Loading ${currentVibe.label.split(' ')[0]} Hub…` : 'Loading Cinematic Hub…'} />
-        </motion.div>
-      ) : (
-        <motion.div
-          key="feed"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6 }}
-          className="w-full text-on-surface overflow-x-hidden min-h-[100dvh] relative"
-        >
-      {/* Base Fallback Color */}
-      <div className="fixed inset-0 bg-surface-container-lowest z-[-2]" />
-
-      <AnimatePresence>
-        {saveStatus && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0 }}
-            className="fixed top-24 left-1/2 z-50 px-5 py-2 rounded-full glass-panel font-bold text-sm neon-bloom"
-          >
-            {saveStatus}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="lg:grid lg:grid-cols-4 max-w-[1800px] mx-auto relative lg:min-h-[100dvh]">
-        
-        {/* ─── LEFT COLUMN: 75% (3fr) Swipe Area ─── */}
-        <div className="col-span-3 lg:pb-20 relative z-10 w-full lg:w-auto h-[100dvh] lg:h-auto flex flex-col justify-center pt-[140px] pb-[80px] lg:pt-0 lg:pb-0">
-          
-          <section className="relative w-[calc(100vw-48px)] lg:w-full h-[65vh] lg:h-[70vh] 2xl:h-[75vh] mx-auto z-20 flex items-center justify-center lg:mt-[120px] lg:sticky lg:top-[120px]">
-            <div className="relative w-full h-full lg:max-w-2xl xl:max-w-4xl 2xl:max-w-5xl mx-auto">
-              {heroMovies.length === 0 ? (
-                <div className="w-full h-full flex flex-col items-center justify-center glass-panel rounded-[32px] text-center px-6 ghost-border">
-                  <span className="text-5xl mb-4">🎬</span>
-                  <h3 className="font-headline font-bold text-2xl mb-2">Caught up!</h3>
-                  <p className="text-on-surface-variant text-base font-body">Change your vibe above.</p>
-                </div>
-              ) : (
-                <AnimatePresence>
-                  {heroMovies.slice(0, 3).reverse().map((movie, idx, arr) => {
-                    const isFront = idx === arr.length - 1;
-                    const isSecond = idx === arr.length - 2;
-                    return (
-                      <HeroCard
-                        key={movie.id}
-                        movie={movie}
-                        isFront={isFront}
-                        isSecond={isSecond}
-                        onSwipeRight={handleSwipeRight}
-                        onSwipeLeft={handleSwipeLeft}
-                        color={glowColor}
-                      />
-                    );
-                  })}
-                </AnimatePresence>
-              )}
-            </div>
-          </section>
+    <main className="relative mx-auto grid lg:grid-cols-[minmax(0,3fr)_minmax(280px,1fr)] max-w-[1800px] min-h-[100dvh] pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {saveStatus && (
+        <div role="status" className="pointer-events-none fixed top-32 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-5 py-2 rounded-full bg-surface-container-high font-bold text-sm shadow-lg">
+          {saveStatus.message}
         </div>
-
-        {/* ─── DESKTOP NEON DIVIDER ─── */}
-        <motion.div
-          animate={dividerControls}
-          className="hidden lg:block absolute left-[75%] top-0 bottom-0 w-[1px] z-30 pointer-events-none"
-          style={{
-            background: `linear-gradient(to bottom, transparent, ${glowColor}40, transparent)`,
-            boxShadow: `0 0 10px ${glowColor}`,
-            opacity: 0.3,
-          }}
-        />
-
-        {/* ─── RIGHT SIDEBAR: 25% Sub-Navigation (Hidden on Mobile) ─── */}
-        <motion.div
-          className="hidden lg:block col-span-1 sticky top-0 h-[100dvh] overflow-y-auto px-8 pt-32 pb-32 z-20"
-          style={{
-            background: 'rgba(19, 19, 19, 0.4)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)',
-            scrollbarWidth: 'none',
-          }}
-        >
-          <h2 className="font-headline text-3xl font-black tracking-tight leading-tight mb-8">
-            Your<br />Library
-          </h2>
-
-          <div className="flex flex-col gap-3">
-            <button onClick={() => navigate('/profile')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">favorite</span>
-              <div>
-                <h3 className="font-headline font-bold text-lg">My Watchlist</h3>
-                <p className="font-body text-xs text-on-surface-variant">Saved for later</p>
-              </div>
-            </button>
-
-            <button onClick={() => navigate('/profile')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">history</span>
-              <div>
-                <h3 className="font-headline font-bold text-lg">Watch History</h3>
-                <p className="font-body text-xs text-on-surface-variant">Films you've rated</p>
-              </div>
-            </button>
-            
-            <button onClick={() => navigate('/profile')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">person_play</span>
-              <div>
-                <h3 className="font-headline font-bold text-lg">Saved Actors</h3>
-                <p className="font-body text-xs text-on-surface-variant">Your favorites</p>
-              </div>
-            </button>
-
-            <div className="h-px w-full bg-white/5 my-4" />
-
-            <button className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-              <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">settings</span>
-              <div>
-                <h3 className="font-headline font-bold text-lg">Settings</h3>
-                <p className="font-body text-xs text-on-surface-variant">Preferences & Account</p>
-              </div>
-            </button>
-          </div>
-        </motion.div>
-
-      </div>
-        </motion.div>
       )}
-    </AnimatePresence>
+      <section aria-label="Swipe movies" className="relative flex items-center justify-center overflow-hidden px-4 sm:px-8 lg:px-10 pb-5 lg:pb-12">
+        <div className="w-full max-w-lg lg:max-w-5xl">
+          <div className="flex items-center justify-between gap-2 h-14 lg:h-[72px]">
+            <div className="flex gap-4 text-xs font-bold text-on-surface-variant">
+              <span>← Skip</span>
+              <span>Save →</span>
+            </div>
+            <VibeCheck />
+          </div>
+          <div
+            className="relative isolate rounded-[28px] h-[clamp(350px,calc(100dvh-224px-env(safe-area-inset-bottom)),780px)] lg:h-[clamp(390px,calc(100dvh-208px),850px)]"
+            style={{ boxShadow: `0 18px 70px -18px ${glowColor}42` }}
+          >
+            {loading ? <div role="status" className="grid place-items-center h-full rounded-[28px] bg-surface-container-low text-on-surface-variant">Loading movies…</div> : (
+              <>
+                <SwipeDeck movies={heroMovies} onSwipe={handleSwipe} />
+                {heroMovies.length === 0 && (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low rounded-[28px] text-center px-6 ghost-border">
+                    <span className="material-symbols-outlined text-4xl mb-4">{loadError ? 'cloud_off' : 'movie'}</span>
+                    <h3 className="font-headline font-bold text-2xl mb-2">{loadError ? 'Movies unavailable' : 'Caught up!'}</h3>
+                    <p className="text-on-surface-variant">{loadError ? 'Check your connection and TMDB configuration.' : 'Try another mood.'}</p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+      <aside className="hidden lg:flex flex-col justify-center border-l border-white/10 bg-surface-dim px-5 xl:px-8 py-8">
+        <h2 className="font-headline text-3xl font-black tracking-tight leading-tight mb-8">
+          Your<br />Library
+        </h2>
+
+        <div className="flex flex-col gap-3">
+          <button onClick={() => navigate('/profile')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
+            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">favorite</span>
+            <div>
+              <h3 className="font-headline font-bold text-lg">My Watchlist</h3>
+              <p className="font-body text-xs text-on-surface-variant">Saved for later</p>
+            </div>
+          </button>
+
+          <button onClick={() => navigate('/cinesnaps')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
+            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">play_circle</span>
+            <div>
+              <h3 className="font-headline font-bold text-lg">CineSnaps</h3>
+              <p className="font-body text-xs text-on-surface-variant">Explore movie trailers</p>
+            </div>
+          </button>
+
+          <button onClick={() => navigate('/profile', { state: { tab: 'actors' } })} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
+            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">person_play</span>
+            <div>
+              <h3 className="font-headline font-bold text-lg">Saved Actors</h3>
+              <p className="font-body text-xs text-on-surface-variant">Your favorites</p>
+            </div>
+          </button>
+
+          <div className="h-px w-full bg-white/5 my-4" />
+
+          <button onClick={() => navigate('/profile', { state: { settings: true } })} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
+            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">settings</span>
+            <div>
+              <h3 className="font-headline font-bold text-lg">Settings</h3>
+              <p className="font-body text-xs text-on-surface-variant">Preferences & Account</p>
+            </div>
+          </button>
+        </div>
+      </aside>
+    </main>
   );
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 import { fetchTrendingMovies } from '../services/tmdb';
 
 const BACKDROP_BASE = 'https://image.tmdb.org/t/p/original';
@@ -14,6 +14,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState('');
   const [message, setMessage] = useState('');
   const [bgImage, setBgImage] = useState('');
 
@@ -30,6 +32,8 @@ export default function Login() {
 
   const handleEmailAuth = async (e) => {
     e.preventDefault();
+    if (googleLoading) return;
+    setGoogleError('');
     setError('');
     setMessage('');
     setLoading(true);
@@ -51,16 +55,18 @@ export default function Login() {
   };
 
   const handleGoogle = async () => {
+    if (loading || googleLoading) return;
+    setGoogleLoading(true);
+    setGoogleError('');
+    setMessage('');
     setError('');
     try {
       const { error } = await signInWithGoogle();
       if (error) throw error;
     } catch (err) {
-      if (err.message?.includes('Provider is not established')) {
-        setError('Google Provider is not enabled in your Supabase Dashboard.');
-      } else {
-        setError(err.message || 'Google sign-in failed');
-      }
+      setGoogleError(err.message || 'Google sign-in failed. Please try again.');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -129,6 +135,9 @@ export default function Login() {
 
           {/* Google */}
           <button
+            type="button"
+            disabled={loading || googleLoading}
+            aria-busy={googleLoading}
             onClick={handleGoogle}
             className="w-full flex items-center justify-center gap-3 py-3 rounded-full bg-surface-container-high text-on-surface font-body font-medium text-sm hover:bg-surface-container-highest transition-colors mb-4 ghost-border"
           >
@@ -138,8 +147,11 @@ export default function Login() {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
             </svg>
-            Continue with Google
+            {googleLoading ? 'Connecting…' : 'Continue with Google'}
           </button>
+          {googleError && (
+            <p role="alert" className="mb-4 text-center text-sm text-red-200">{googleError}</p>
+          )}
 
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px bg-outline-variant/15" />
@@ -171,7 +183,7 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="w-full py-3.5 rounded-full neon-btn text-sm disabled:opacity-60 font-bold uppercase tracking-widest mt-2"
             >
               {loading ? 'Please wait...' : mode === 'signin' ? 'Sign In' : 'Create Account'}

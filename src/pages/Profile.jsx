@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/useAuth';
 
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 
 export default function Profile() {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('movies');
+  const { state } = useLocation();
+  const [activeTab, setActiveTab] = useState(state?.tab === 'actors' ? 'actors' : 'movies');
   const [movies, setMovies] = useState([]);
   const [actors, setActors] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showSettings, setShowSettings] = useState(false);
+  const showSettings = Boolean(state?.settings);
+  const setShowSettings = (settings) => {
+    navigate('/profile', { replace: true, state: { tab: activeTab, settings } });
+  };
 
   // Mock stats
   const stats = {
@@ -39,13 +43,17 @@ export default function Profile() {
   }, [session]);
 
   const handleUnlikeMovie = async (movieId) => {
+    const { error } = await supabase.from('Watchlist').delete().eq('movie_id', movieId).eq('user_id', session.user.id);
+    if (error) return alert('Could not remove this item. Please try again.');
     setMovies((prev) => prev.filter((m) => m.movie_id !== movieId));
-    await supabase.from('Watchlist').delete().eq('movie_id', movieId).eq('user_id', session.user.id);
+
   };
 
   const handleUnlikeActor = async (actorId) => {
+    const { error } = await supabase.from('SavedActors').delete().eq('actor_id', actorId).eq('user_id', session.user.id);
+    if (error) return alert('Could not remove this item. Please try again.');
     setActors((prev) => prev.filter((a) => a.actor_id !== actorId));
-    await supabase.from('SavedActors').delete().eq('actor_id', actorId).eq('user_id', session.user.id);
+
   };
 
   if (!session?.user) return null;
@@ -84,7 +92,7 @@ export default function Profile() {
                   {session.user.user_metadata?.full_name || 'My Profile'}
                 </h1>
                 <p className="text-primary text-sm font-label uppercase tracking-widest font-bold mt-1">
-                  Cinephile
+                  {session.user.user_metadata?.username || 'Cinephile'}
                 </p>
               </div>
             </div>
@@ -342,9 +350,11 @@ function SettingsModal({ onClose, signOut, session }) {
         setProfileImage(base64); // Instant local update
 
         try {
-          await supabase.auth.updateUser({ data: { avatar_url: base64 } });
+          const { error } = await supabase.auth.updateUser({ data: { avatar_url: base64 } });
+          if (error) throw error;
         } catch (error) {
-          console.error("Error updating avatar:", error);
+          setProfileImage(session.user.user_metadata?.avatar_url ?? null);
+          alert(error.message || "Unable to update avatar.");
         }
       };
       reader.readAsDataURL(file);
@@ -358,26 +368,31 @@ function SettingsModal({ onClose, signOut, session }) {
   const [privateEnabled, setPrivateEnabled] = useState(false);
   const [dataSaver, setDataSaver] = useState(false);
 
+  const metadata = session.user.user_metadata ?? {};
+  const [savingProfile, setSavingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
-    username: 'cinephile',
-    firstName: '',
-    lastName: '',
-    dob: '',
-    bio: ''
+    username: metadata.username ?? '',
+    firstName: metadata.firstName ?? metadata.full_name?.split(' ')[0] ?? '',
+    lastName: metadata.lastName ?? metadata.full_name?.split(' ').slice(1).join(' ') ?? '',
+    dob: metadata.dob ?? '',
+    bio: metadata.bio ?? '',
   });
 
-  const Toggle = ({ isOn, onToggle }) => (
-    <div 
-      onClick={onToggle}
-      className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors duration-300 ${isOn ? 'bg-primary' : 'bg-surface-container-highest border border-white/10'}`}
-    >
-      <motion.div 
-        layout 
-        className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm"
-        style={{ left: isOn ? '28px' : '4px' }}
-      />
-    </div>
-  );
+  async function saveProfile() {
+    setSavingProfile(true);
+    try {
+      const fullName = [profileForm.firstName.trim(), profileForm.lastName.trim()].filter(Boolean).join(' ');
+      const { error } = await supabase.auth.updateUser({
+        data: { ...profileForm, full_name: fullName },
+      });
+      if (error) throw error;
+      setView('main');
+    } catch {
+      alert('Could not save your profile. Please try again.');
+    } finally {
+      setSavingProfile(false);
+    }
+  }
 
   return (
     <motion.div
@@ -433,7 +448,7 @@ function SettingsModal({ onClose, signOut, session }) {
                   <p className="font-bold text-on-surface text-sm">Push Notifications</p>
                   <p className="text-xs text-on-surface-variant font-body mt-1">Alerts for matches and messages.</p>
                 </div>
-                <Toggle isOn={pushEnabled} onToggle={() => setPushEnabled(!pushEnabled)} />
+                <Toggle label="Push Notifications" isOn={pushEnabled} onToggle={() => setPushEnabled(!pushEnabled)} />
               </div>
               
               {/* Setting Item */}
@@ -442,7 +457,7 @@ function SettingsModal({ onClose, signOut, session }) {
                   <p className="font-bold text-on-surface text-sm">Private Account</p>
                   <p className="text-xs text-on-surface-variant font-body mt-1">Hide your library from public view.</p>
                 </div>
-                <Toggle isOn={privateEnabled} onToggle={() => setPrivateEnabled(!privateEnabled)} />
+                <Toggle label="Private Account" isOn={privateEnabled} onToggle={() => setPrivateEnabled(!privateEnabled)} />
               </div>
 
               {/* Setting Item */}
@@ -451,7 +466,7 @@ function SettingsModal({ onClose, signOut, session }) {
                   <p className="font-bold text-on-surface text-sm">Data Saver</p>
                   <p className="text-xs text-on-surface-variant font-body mt-1">Use lower quality images to save data.</p>
                 </div>
-                <Toggle isOn={dataSaver} onToggle={() => setDataSaver(!dataSaver)} />
+                <Toggle label="Data Saver" isOn={dataSaver} onToggle={() => setDataSaver(!dataSaver)} />
               </div>
 
               <hr className="border-white/5 my-4" />
@@ -571,10 +586,11 @@ function SettingsModal({ onClose, signOut, session }) {
               </div>
 
               <button 
-                onClick={() => setView('main')}
+                onClick={saveProfile}
+                disabled={savingProfile}
                 className="w-full mt-6 py-3.5 rounded-xl neon-btn font-bold text-sm shadow-[0_0_20px_rgba(255,138,169,0.3)] transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                Save Changes
+                {savingProfile ? 'Saving…' : 'Save Changes'}
               </button>
             </div>
           </>
@@ -583,3 +599,16 @@ function SettingsModal({ onClose, signOut, session }) {
     </motion.div>
   );
 }
+
+const Toggle = ({ label, isOn, onToggle }) => (
+  <button type="button" role="switch" aria-checked={isOn} aria-label={label}
+    onClick={onToggle}
+    className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors duration-300 ${isOn ? 'bg-primary' : 'bg-surface-container-highest border border-white/10'}`}
+  >
+    <motion.div
+      layout
+      className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm"
+      style={{ left: isOn ? '28px' : '4px' }}
+    />
+  </button>
+);

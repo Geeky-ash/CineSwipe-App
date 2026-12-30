@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 
@@ -98,7 +97,6 @@ function ImmersiveCard({ club }) {
 }
 
 export default function Clubs() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Discover');
 
   return (
