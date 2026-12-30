@@ -1,0 +1,22 @@
+.club-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.club-actions .cine-input { flex: 1 1 12rem; margin: 0; }
+.club-badge.material-symbols-outlined {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1rem;
+  font-size: 1.75rem;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.club-discussion textarea { min-height: 6rem; resize: vertical; }
+.club-discussion article { overflow-wrap: anywhere; }
+.club-discussion article button { min-height: 44px; padding: .4rem .6rem; }
+.club-discussion button:disabled { opacity: .55; }
+.club-discussion time { font-size: .78rem; color: #c5bdc2; }
+.club-discussion article button:hover { color: #ffadc2; }

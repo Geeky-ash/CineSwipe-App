@@ -9,6 +9,9 @@ export async function result(query) {
 }
 
 export function explain(error) {
+  if (error.message === 'post_limit') return 'You posted eight times this minute. Try again in a minute.';
+  if (error.message === 'club_limit') return 'You can create up to ten clubs.';
+  if (error.code === '23514') return 'Check the length and remove blank fields.';
   if (error.code === '23505') return 'That name or entry is already taken.';
   if (error.code === '23503') return 'Set up your public handle in Profile first.';
   if (error.code === '42501') return 'You do not have access to this item.';
@@ -22,6 +25,7 @@ export function useCommunity(load, interval = 0) {
   const [data,setData] = useState(null);
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
+  const writing = useRef(false);
   const seq = useRef(0);
   const refresh = useCallback(async () => {
     const token = ++seq.current;
@@ -37,12 +41,14 @@ export function useCommunity(load, interval = 0) {
   const invalidate = useCallback(() => { seq.current++; }, []);
   useEffect(()=>{
     refresh();
-    const timer = interval && setInterval(()=>{if(!document.hidden) refresh();},interval);
+    const timer = interval && setInterval(()=>{if(!document.hidden && !writing.current) refresh();},interval);
     return ()=>{invalidate(); clearInterval(timer);};
   },[refresh,interval,invalidate]);
 
   async function run(action) {
-    if (busy) return false;
+    if (writing.current) return false;
+    writing.current = true;
+    invalidate();
     setBusy(true);
     try {
       await action();
@@ -52,7 +58,7 @@ export function useCommunity(load, interval = 0) {
       setError(explain(e));
       track('community_error');
       return false;
-    } finally { setBusy(false); }
+    } finally { writing.current = false; setBusy(false); }
   }
   return {data,error,refresh,busy,run};
 }

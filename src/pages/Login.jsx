@@ -4,14 +4,14 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/useAuth';
 import { fetchTrendingMovies } from '../services/tmdb';
 
-import { matchId } from '../lib/match';
+import { returnPath } from '../lib/clubs';
 const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
 
 export default function Login() {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const navigate = useNavigate();
   const [search]=useSearchParams();
-  const invite=search.get('match');
+  const destination=returnPath(search);
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,7 +44,7 @@ export default function Login() {
       if (mode === 'signin') {
         const { error } = await signInWithEmail(email, password);
         if (error) throw error;
-        navigate(matchId(invite)?'/match/'+invite:'/');
+        navigate(destination);
       } else {
         const { error } = await signUpWithEmail(email, password);
         if (error) throw error;
@@ -65,8 +65,7 @@ export default function Login() {
     setError('');
     try {
       try {
-        if (matchId(invite)) sessionStorage.setItem('cine.match', invite);
-        else sessionStorage.removeItem('cine.match');
+        sessionStorage.setItem('cine.return', search.toString());
       } catch { /* The default return route still works without storage. */ }
       const { error } = await signInWithGoogle();
       if (error) throw error;

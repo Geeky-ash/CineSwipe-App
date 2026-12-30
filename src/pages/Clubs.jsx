@@ -6,91 +6,16 @@ import { Preferences } from '../components/Publishing';
 import { result, useCommunity } from '../lib/community';
 import { supabase } from '../lib/supabase';
 
-function Discussion({club,uid}) {
-  const query = useCommunity(useCallback(()=>result(supabase.from('cine_posts')
-    .select('*,cine_people(handle)').eq('club',club.id).order('created_at',{ascending:false}).limit(50)),[club.id]),12000);
-  return <section className="mt-5">
-    <Notice query={query}/>
-    <form className="grid gap-2" onSubmit={async e=>{
-      e.preventDefault();
-      const form = e.currentTarget;
-      const body = form.elements.body.value.trim();
-      if (body && await query.run(()=>result(supabase.from('cine_posts').insert({body,club:club.id})))) form.reset();
-    }}>
-      <textarea name="body" className="cine-input" placeholder="Start a conversation with members…" aria-label="Club message" required maxLength={800}/>
-      <button disabled={query.busy} className="cine-pill primary">Post to club</button>
-    </form>
-    {query.data?.length === 0 && <p className="mt-4">Be the first to post.</p>}
-    {query.data?.map(post=><article className="pt-4 mt-4 border-t border-white/10" key={post.id}>
-      <Link className="text-primary" to={'/u/'+post.cine_people.handle}>@{post.cine_people.handle}</Link>
-      <small className="text-on-surface-variant mx-3">{new Date(post.created_at).toLocaleString()}</small>
-      {post.author===uid && <button disabled={query.busy} onClick={()=>query.run(()=>result(supabase.from('cine_posts').delete().eq('id',post.id)))}>Remove</button>}
-      <p className="whitespace-pre-wrap break-words mt-2">{post.body}</p>
-    </article>)}
-  </section>;
-}
-
-function Clubs({uid}) {
-  const [active,setActive] = useState(null);
-  const query = useCommunity(useCallback(async()=>{
-    const [clubs,person,memberships] = await Promise.all([
-      result(supabase.from('cine_clubs').select('*').order('name')),
-      uid && result(supabase.from('cine_people').select('handle').eq('id',uid).maybeSingle()),
-      uid ? result(supabase.from('cine_members').select('club').eq('member',uid)) : [],
-    ]);
-    return {clubs,person,memberships};
-  },[uid]));
-  const {clubs=[],person,memberships=[]} = query.data || {};
-  return <>
-    <Notice query={query}/>
-    {query.data && !person && <Link className="cine-pill primary mb-5" to={uid?'/profile':'/login'}>{uid?'Create a public profile':'Sign in'} to join and post</Link>}
-    {person && <details className="cine-panel mb-5"><summary className="cursor-pointer font-bold">Create a film club</summary>
-      <form className="mt-4 grid gap-3" onSubmit={async e=>{
-        e.preventDefault();
-        const form=e.currentTarget;
-        const fields=Object.fromEntries(new FormData(form));
-        if (await query.run(async()=>{
-          const row = await result(supabase.from('cine_clubs').insert(fields).select('id').single());
-          await result(supabase.from('cine_members').insert({club:row.id}));
-          setActive(row.id);
-        })) {form.reset();form.parentElement.open=false;}
-      }}>
-        <input className="cine-input" name="name" placeholder="Public club name" aria-label="Club name" required minLength={3} maxLength={50}/>
-        <input className="cine-input" name="description" placeholder="What do you watch?" aria-label="Club description" required maxLength={240}/>
-        <button disabled={query.busy} className="cine-pill primary">Create &amp; join</button>
-      </form>
-    </details>}
-    <div className="grid sm:grid-cols-2 gap-4">
-      {clubs.map(club=>{
-        const joined=memberships.some(m=>m.club===club.id);
-        const open=joined && active===club.id;
-        return <article className={'cine-panel '+(open?'sm:col-span-2 row-start-1':'')} key={club.id}>
-          <span className="material-symbols-outlined text-primary">forum</span>
-          <h2 className="text-2xl font-bold mt-4 break-words">{club.name}</h2>
-          <p className="text-on-surface-variant mt-1 mb-5 break-words">{club.description}</p>
-          {person && <div className="flex gap-2">
-            {joined && <button className="cine-pill primary" onClick={()=>setActive(open?null:club.id)}>{open?'Hide discussion':'Discussion'}</button>}
-            <button className="cine-pill" disabled={query.busy} onClick={async()=>{
-              if(await query.run(()=>result(joined
-                ? supabase.from('cine_members').delete().eq('member',uid).eq('club',club.id)
-                : supabase.from('cine_members').insert({club:club.id})))) setActive(joined?null:club.id);
-            }}>{joined?'Leave':'Join club'}</button>
-          </div>}
-          {open && <Discussion club={club} uid={uid}/>}
-        </article>;
-      })}
-    </div>
-  </>;
-}
+import ClubDirectory from '../components/ClubDirectory';
 
 function People({uid}) {
   const [term,setTerm]=useState('');
   const query=useCommunity(useCallback(async()=>{
-    const people=await result(supabase.from('cine_people').select('handle,bio').ilike('handle','%'+term+'%').order('handle').limit(40));
+    const people=await result(supabase.from('cine_people').select('handle,bio').ilike('handle','%'+term.replace(/([%_\\])/g,'\\$1')+'%').order('handle').limit(40));
     return {people};
   },[term]));
   return <>
-    <form className="flex gap-3 items-end mb-6" onSubmit={e=>{e.preventDefault();setTerm(e.currentTarget.elements.term.value.trim());}}>
+    <form className="flex gap-3 items-end mb-6" onSubmit={e=>{e.preventDefault();setTerm(e.currentTarget.elements.term.value.trim().replace(/^@/,'').toLowerCase());}}>
       <input className="cine-input" name="term" placeholder="Search public handles" aria-label="Public handle" maxLength={24} />
       <button className="cine-pill">Search</button>
     </form>
@@ -153,17 +78,17 @@ export default function Community() {
   const uid=useAuth().session?.user.id;
   const {handle}=useParams();
   const [params]=useSearchParams();
-  const tab=params.get('tab');
-  return <main className="max-w-4xl mx-auto px-4 py-10" key={uid||'guest'}>
-    {handle ? <PublicProfile handle={handle} uid={uid}/> : <>
+  const tab=['people','following'].includes(params.get('tab'))?params.get('tab'):'clubs';
+  return <main className="max-w-5xl mx-auto px-4 py-10" key={uid||'guest'}>
+    {handle ? <PublicProfile key={handle} handle={handle} uid={uid}/> : <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-black">Film clubs</h1><Link className="cine-pill primary" to="/match">Movie Match ↗</Link>
       </div>
-      <nav className="flex gap-3 my-6 flex-wrap">
-        {['clubs','people','following'].map(t=><Link key={t} to={'/clubs?tab='+t} className={'cine-pill capitalize '+((tab||'clubs')===t?'primary':'')}>{t}</Link>)}
+      <nav aria-label="Community" className="flex gap-2 my-6 flex-wrap">
+        {['clubs','people','following'].map(t=><Link aria-current={t===tab?'page':undefined} key={t} to={'/clubs?tab='+t} className={'cine-pill capitalize '+((tab||'clubs')===t?'primary':'')}>{t}</Link>)}
       </nav>
-      {tab==='people'?<People uid={uid}/>:tab==='following'?(uid?<Following uid={uid}/>:<Link className="text-primary" to="/login">Sign in to follow friends</Link>):<Clubs uid={uid}/>}
-      <Preferences/>
+      {tab==='people'?<People uid={uid}/>:tab==='following'?(uid?<Following uid={uid}/>:<Link className="text-primary" to="/login">Sign in to follow friends</Link>):<ClubDirectory uid={uid}/>}
+      <details className="mt-10 text-sm"><summary className="cursor-pointer">Preferences</summary><Preferences/></details>
     </>}
   </main>;
 }

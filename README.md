@@ -116,6 +116,18 @@ CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB s
 
 [Feed.jsx](src/pages/Feed.jsx) advances the deck immediately and sends watchlist saves in the background. [Gesture tests](tests/swipe.test.js) cover both directions, short flicks, reversals and vertical movement.
 
+### Film clubs
+
+Apply [the club migration](supabase/migrations/202612300002_film_clubs.sql) after the community migration. Club names must be unique ignoring case and extra spaces. Each public profile can create ten clubs. Members see up to 25 posts per page. The latest page checks for new posts every 15 seconds while visible.
+
+Owners can remove posts in their clubs. Review reports in Supabase using the administrator account. The site does not send automatic alerts. Reports disappear when the corresponding post is removed.
+
+```sql
+select p.club, p.id, count(*) as reports, max(r.created_at) as latest
+from public.cine_reports r join public.cine_posts p on p.id = r.post
+group by p.club, p.id order by latest desc;
+```
+
 ### Android and installation
 
 Use Node 22, JDK 21 and the Android SDK. Configure the same public environment variables as the web app. Run `npm run app:sync` to open Android Studio or `npm run android:debug` on Windows for a test APK. On macOS or Linux run `npm run android:sync`, then `cd android && bash gradlew :app:assembleDebug`. The debug APK is under `android/app/build/outputs/apk/debug/`. Use a separate private release key for store distribution.

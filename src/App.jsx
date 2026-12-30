@@ -6,7 +6,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { VibeProvider } from './contexts/VibeContext';
 import Feed from './pages/Feed';
 import { track } from './lib/metrics';
-import { matchId } from './lib/match';
+import { returnPath } from './lib/clubs';
 import Login from './pages/Login';
 
 import TopNav from './components/TopNav';
@@ -47,7 +47,7 @@ function AnimatedRoutes() {
   const location = useLocation();
   const { session } = useAuth();
 
-  const invite = new URLSearchParams(location.search).get('match');
+
   if (session === undefined) {
     return <StitchLoader vibeLabel="Initializing…" />;
   }
@@ -57,7 +57,7 @@ function AnimatedRoutes() {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/login" element={
-          session ? <Navigate to={matchId(invite)?'/match/'+invite:'/'} replace /> : <PageWrapper><Login /></PageWrapper>
+          session ? <Navigate to={returnPath(location.search)} replace /> : <PageWrapper><Login /></PageWrapper>
         } />
         <Route path="/" element={<PageWrapper><Feed /></PageWrapper>} />
         <Route path="/discover" element={

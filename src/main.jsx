@@ -1,5 +1,5 @@
 import { monitor } from './lib/metrics';
-import { matchId } from './lib/match';
+import { returnPath } from './lib/clubs';
 import './community.css';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -18,10 +18,12 @@ if (Capacitor.isNativePlatform()) {
 
 monitor();
 try {
-  const room = sessionStorage.getItem('cine.match');
-  if (matchId(room) && location.pathname === '/' && (location.hash.includes('access_token=') || location.search.includes('code='))) {
-    sessionStorage.removeItem('cine.match');
-    history.replaceState(null,'','/match/'+room+location.search+location.hash);
+  const destination = returnPath(sessionStorage.getItem('cine.return') || '');
+  if (location.pathname === '/' && (location.hash.includes('access_token=') || location.search.includes('code='))) {
+    sessionStorage.removeItem('cine.return');
+    const url = new URL(destination, location.origin);
+    new URLSearchParams(location.search).forEach((value,key) => url.searchParams.set(key,value));
+    history.replaceState(null,'',url.pathname+url.search+location.hash);
   }
 } catch { /* Storage may be blocked. Continue with the default route. */ }
 createRoot(document.getElementById('root')).render(
