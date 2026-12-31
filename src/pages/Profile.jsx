@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Bookmark, Clapperboard, Download, Drama, Film, Grid2X2, List, LockKeyhole,
+import { ArrowUpRight, Bookmark, Download, Drama, Film, Grid2X2, List, LockKeyhole,
   Pencil, Search, Settings, Share2, Shuffle, Star, Trash2, Users, X } from 'lucide-react';
 import { Publishing } from '../components/Publishing';
 import ProfileSettings from '../components/ProfileSettings';
@@ -139,7 +139,7 @@ function Library({session,signOut}) {
           onClick={()=>downloadLibrary(libraryExport(movies.data,actors.data,reviews.data))}><Download size={18}/></button>
       </div>
       <div className="library-ticket" aria-hidden="true">
-        <span><Clapperboard size={24}/> CineSwipe</span><strong>ADMIT ONE</strong>
+        <span><img src="/brand-mark.png" width="24" height="24" alt="" className="rounded-md"/> CineSwipe</span><strong>ADMIT ONE</strong>
         <div><b>MEMBER</b><i/></div>
       </div>
     </header>
