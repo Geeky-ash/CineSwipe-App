@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { discoverPage } from '../services/catalogue';
 import { defaults, newMovies, rankMovies, readSetting, remember } from '../lib/discovery';
 import { Filters } from '../components/MovieTools';
@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/useAuth';
 import { useVibe } from '../contexts/useVibe';
 import SwipeDeck from '../components/SwipeDeck';
+import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers, Sparkles } from 'lucide-react';
+import './Feed.css';
 import VibeCheck from '../components/VibeCheck';
 
 
@@ -95,7 +97,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
   }
 
   return (
-    <main className="relative isolate mx-auto grid lg:grid-cols-[minmax(0,3fr)_minmax(280px,1fr)] max-w-[1800px] min-h-[100dvh] pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <main className="swipe-home relative isolate mx-auto grid max-w-[1800px] min-h-[100dvh] pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:heroMovies[0]?.backdrop_path ? 'url(https://image.tmdb.org/t/p/w300'+heroMovies[0].backdrop_path+')' : 'none'}} />
       {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);}} />}
       {saveStatus && (
@@ -103,9 +105,10 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
           {saveStatus.message}
         </div>
       )}
-      <section aria-label="Swipe movies" className="relative flex items-center justify-center overflow-hidden px-4 sm:px-8 lg:px-10 pb-5 lg:pb-12">
+      <section aria-label="Swipe movies" className="relative flex items-center justify-center overflow-hidden px-4 sm:px-8 lg:px-10 pb-5 lg:pb-6">
         <div className="w-full max-w-lg lg:max-w-5xl">
-          <div className="flex items-center justify-between gap-2 h-14 lg:h-[72px]">
+          <div className="swipe-tools flex items-center justify-between gap-2 h-14 lg:h-[72px]">
+            <h1><Sparkles size={21} />For you</h1>
             <div className="flex gap-2">
               <button className="cine-tool" aria-label="Undo last swipe" title="Undo last swipe" disabled={!last} onClick={undo}><span className="material-symbols-outlined">undo</span><span className="hidden sm:inline">Undo</span></button>
               <button className="cine-tool" aria-label="Filter movies" title="Filter movies" onClick={()=>setEditing(true)}><span className="material-symbols-outlined">filter_list</span><span className="hidden sm:inline">Filters</span>{Object.values(filters).filter(Boolean).length || ''}</button>
@@ -114,7 +117,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
             <VibeCheck />
           </div>
           <div
-            className="relative isolate rounded-[28px] h-[clamp(350px,calc(100dvh-224px-env(safe-area-inset-bottom)),780px)] lg:h-[clamp(390px,calc(100dvh-208px),850px)]"
+            className="swipe-stage relative isolate rounded-[28px]"
             style={{ boxShadow: `0 18px 70px -18px ${glowColor}42` }}
           >
             {loading ? <div role="status" aria-label="Loading movies" className="cine-skeleton h-full rounded-[28px]" /> : (
@@ -133,46 +136,29 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
           </div>
         </div>
       </section>
-      <aside className="hidden lg:flex flex-col justify-center border-l border-white/10 bg-surface-dim px-5 xl:px-8 py-8">
-        <h2 className="font-headline text-3xl font-black tracking-tight leading-tight mb-8">
-          Your<br />Library
-        </h2>
-
-        <div className="flex flex-col gap-3">
-          <button onClick={() => navigate('/profile')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">favorite</span>
-            <div>
-              <h3 className="font-headline font-bold text-lg">My Watchlist</h3>
-              <p className="font-body text-xs text-on-surface-variant">Saved for later</p>
-            </div>
-          </button>
-
-          <button onClick={() => navigate('/cinesnaps')} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">play_circle</span>
-            <div>
-              <h3 className="font-headline font-bold text-lg">CineSnaps</h3>
-              <p className="font-body text-xs text-on-surface-variant">Explore movie trailers</p>
-            </div>
-          </button>
-
-          <button onClick={() => navigate('/profile', { state: { tab: 'actors' } })} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">person_play</span>
-            <div>
-              <h3 className="font-headline font-bold text-lg">Saved Actors</h3>
-              <p className="font-body text-xs text-on-surface-variant">Your favorites</p>
-            </div>
-          </button>
-
-          <div className="h-px w-full bg-white/5 my-4" />
-
-          <button onClick={() => navigate('/profile', { state: { settings: true } })} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-high transition-colors text-left group">
-            <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">settings</span>
-            <div>
-              <h3 className="font-headline font-bold text-lg">Settings</h3>
-              <p className="font-body text-xs text-on-surface-variant">Preferences & Account</p>
-            </div>
-          </button>
-        </div>
+      <aside className="swipe-rail">
+        {heroMovies.length > 1 && <section>
+          <h2><Layers size={19} />Up next</h2>
+          <div className="swipe-next">
+            {heroMovies.slice(1,4).map(movie =>
+              <Link key={movie.id} to={'/movie/'+movie.id} title={movie.title}>
+                <img alt="" decoding="async" src={'https://image.tmdb.org/t/p/w185'+movie.poster_path} />
+                <span>{movie.title}</span>
+              </Link>)}
+          </div>
+        </section>}
+        <section>
+          <h2><Bookmark size={19} />Your library</h2>
+          {[
+            [<Bookmark key='Bookmark' size={18} />, 'Watchlist', '/profile'],
+            [<Clapperboard key='Clapperboard' size={18} />, 'CineSnaps', '/cinesnaps'],
+            [<Drama key='Drama' size={18} />, 'Saved actors', '/profile', { tab:'actors' }],
+            [<Settings2 key='Settings2' size={18} />, 'Settings', '/profile', { settings:true }],
+          ].map(([icon, label, path, state]) =>
+            <Link className="swipe-shortcut" key={label} to={path} state={state}>
+              {icon}{label}<ChevronRight size={16} />
+            </Link>)}
+        </section>
       </aside>
     </main>
   );

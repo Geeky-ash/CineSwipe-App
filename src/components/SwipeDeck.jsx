@@ -1,7 +1,8 @@
 import { memo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { getGenreLabel } from '../services/tmdb';
+import { Heart, Play, Info, Star, X } from 'lucide-react';
+import { GENRE_MAP, getGenreLabel } from '../services/tmdb';
 import { swipeDirection } from '../lib/swipe';
 
 import { Trailer } from './MovieTools';
@@ -63,8 +64,8 @@ function MovieCard({ movie, depth, onChoose, matching }) {
   const metadata = [
     movie.release_date?.slice(0, 4),
     getGenreLabel(movie.genre_ids),
-    movie.vote_average > 0 && `★ ${movie.vote_average.toFixed(1)}`,
-  ].filter(Boolean).join('  ·  ');
+    GENRE_MAP[movie.genre_ids?.[1]],
+  ].filter(Boolean).join('  \u00b7  ');
 
   return (
     <motion.article
@@ -96,7 +97,7 @@ function MovieCard({ movie, depth, onChoose, matching }) {
           className="absolute inset-0 h-full w-full object-cover"
         />
       </picture>
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black via-black/35 to-transparent" />
+      <div className="absolute inset-0 pointer-events-none swipe-shade bg-gradient-to-t from-black via-black/35 to-transparent" />
 
       {depth === 0 && (
         <>
@@ -109,42 +110,48 @@ function MovieCard({ movie, depth, onChoose, matching }) {
             onPanEnd={active ? release : undefined}
           />
           <motion.span style={{ opacity: save }} aria-hidden="true"
-            className="pointer-events-none absolute left-6 top-6 rounded-xl bg-emerald-300 px-4 py-2 font-bold text-black">{matching ? 'Like' : 'Save'}</motion.span>
+            className="pointer-events-none absolute z-10 left-6 top-20 rounded-xl bg-primary px-4 py-2 font-bold text-black">{matching ? 'Like' : 'Save'}</motion.span>
           <motion.span style={{ opacity: skip }} aria-hidden="true"
-            className="pointer-events-none absolute right-6 top-6 rounded-xl bg-white px-4 py-2 font-bold text-black">Skip</motion.span>
+            className="pointer-events-none absolute z-10 right-6 top-20 rounded-xl bg-white px-4 py-2 font-bold text-black">Skip</motion.span>
         </>
       )}
 
-      <div className="absolute bottom-0 inset-x-0 p-5 sm:p-8 pointer-events-none bg-gradient-to-t from-black/90 to-transparent">
+      {movie.vote_count > 0 && Number.isFinite(movie.vote_average) && (
+        <div className="swipe-score absolute right-5 top-5 pointer-events-none rounded-full bg-black/75 py-2 px-3 flex gap-1.5 items-center text-xs font-bold">
+          <Star size={14} fill="currentColor" className="text-primary" />
+          {movie.vote_average.toFixed(1)} <span className="text-white/70">TMDB</span>
+        </div>
+      )}
+      <div className="swipe-caption absolute bottom-0 inset-x-0 p-5 sm:p-8 pointer-events-none bg-gradient-to-t from-black/90 to-transparent">
         <h2 className="font-headline text-3xl lg:text-5xl font-black leading-tight text-white mb-2 tracking-tighter uppercase break-words line-clamp-3">
           {movie.title}
         </h2>
         <p className="text-primary text-xs font-headline font-bold uppercase tracking-[0.16em] mb-3">{metadata}</p>
         <p className="text-white/80 text-sm line-clamp-2 max-w-[65ch] leading-relaxed mb-5">{movie.overview}</p>
-        <div className="flex items-center gap-2 sm:gap-4 [&>button]:pointer-events-auto">
+        <div className="swipe-actions flex items-center gap-2 sm:gap-4 [&>button]:pointer-events-auto">
           <button
             aria-label="Skip movie"
             onClick={() => choose(-1)}
             className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors"
           >
-            <span className="material-symbols-outlined">close</span>
+            <X size={24} /><span className="swipe-label hidden">Skip</span>
           </button>
           <button
             aria-label={matching ? 'Like for match' : 'Save to watchlist'}
             onClick={() => choose(1)}
             className="w-16 h-16 rounded-full flex items-center justify-center bg-primary transition-transform active:scale-95 shadow-[0_0_24px_#ff8aa944]"
           >
-            <span className="material-symbols-outlined text-on-primary-fixed text-3xl filled">favorite</span>
+            <Heart size={25} fill="currentColor" className="text-black" /><span className="swipe-label hidden">Save</span>
           </button>
           <button aria-label="Watch trailer" onClick={()=>setPreview(true)} className="w-12 h-12 rounded-full bg-white/10 grid place-items-center hover:bg-white/20">
-            <span className="material-symbols-outlined">play_arrow</span>
+            <Play fill="currentColor" size={19} /><span className="swipe-label hidden">Trailer</span>
           </button>
           {!matching && <button
             aria-label="View movie details"
             onClick={() => navigate(`/movie/${movie.id}`)}
             className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 active:bg-white/20 transition-colors ml-auto"
           >
-            <span className="material-symbols-outlined">info</span>
+            <Info size={22} />
           </button>}
         </div>
       </div>
