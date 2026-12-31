@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react-swc'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  build: { rollupOptions: { output: { manualChunks: {
-    supabase: ['@supabase/supabase-js'],
-    motion: ['framer-motion'],
+  build: { rollupOptions: { output: { manualChunks(id) {
+    if (id.includes('/node_modules/@supabase/')) return 'supabase'
+    if (id.includes('/node_modules/framer-motion/')) return 'motion'
   } } } },
   plugins: [
     react(),

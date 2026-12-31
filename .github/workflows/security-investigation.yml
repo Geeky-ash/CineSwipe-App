@@ -1,10 +1,5 @@
 name: Android security investigation
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/security-investigation.yml'
-      - 'package.json'
-      - 'package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,67 +21,18 @@ jobs:
           set -eu
           npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-before.json" || true
           node -e 'const r=require(process.argv[1]); if (!r.metadata || !r.vulnerabilities) {console.error(r.error||r); process.exit(1)}; console.log(JSON.stringify({summary:r.metadata.vulnerabilities, findings:Object.values(r.vulnerabilities).map(v=>({name:v.name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}))},null,2))' "$RUNNER_TEMP/audit-before.json"
-      - name: Propose compatible patches without executing install scripts
-        shell: bash
-        run: |
-          set -eu
-          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/fix.txt" 2>&1 || true
-          cat "$RUNNER_TEMP/fix.txt"
-          npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-after.json" || true
-          node -e 'const r=require(process.argv[1]); if(!r.metadata || !r.vulnerabilities) {console.error(r.error||r);process.exit(1)}; console.log(JSON.stringify({summary:r.metadata.vulnerabilities,remaining:r.vulnerabilities},null,2))' "$RUNNER_TEMP/audit-after.json"
-          # Remove libraries no longer imported by CineSwipe and explicitly update
-          # the incompatible build dependencies identified in the audit.
-          npm uninstall --package-lock-only --ignore-scripts --no-audit --no-fund react-player canvas-confetti clsx tailwind-merge
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @capacitor/android@8.7.2 @capacitor/core@8.7.2 @capacitor/cli@8.7.2
-          npm uninstall --package-lock-only --ignore-scripts --no-audit --no-fund @vitejs/plugin-react
-          npm view @vitejs/plugin-react-swc@latest version peerDependencies --json
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact vite@8.4.6 @vitejs/plugin-react-swc@latest
-          # Vite 8 supports the function form of manualChunks; the deprecated
-          # object form is no longer supported by Rolldown.
-          python - <<'PY'
-          from pathlib import Path
-          p = Path("vite.config.js")
-          s = p.read_text()
-          old = """manualChunks: {
-              supabase: ['@supabase/supabase-js'],
-              motion: ['framer-motion'],
-            }"""
-          new = """manualChunks(id) {
-              if (id.includes('/node_modules/@supabase/')) return 'supabase'
-              if (id.includes('/node_modules/framer-motion/')) return 'motion'
-            }"""
-          if old not in s:
-              raise SystemExit("Unexpected Vite config; update manually")
-          p.write_text(s.replace(old,new).replace('@vitejs/plugin-react', '@vitejs/plugin-react-swc'))
-          PY
-          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/fix-targeted.txt" 2>&1 || true
-          cat "$RUNNER_TEMP/fix-targeted.txt"
-          npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-targeted.json" || true
-          node -e 'const r=require(process.argv[1]);if(!r.metadata || !r.vulnerabilities) process.exit(1);console.log(JSON.stringify({summary:r.metadata.vulnerabilities,remaining:r.vulnerabilities},null,2))' "$RUNNER_TEMP/audit-targeted.json"
-          cat package.json
-          git diff --stat -- package.json package-lock.json vite.config.js
-          # The patch is a proposal only; it must be reviewed before it is committed.
-          git diff --binary -- package.json package-lock.json vite.config.js > "$RUNNER_TEMP/dependency-fix.patch"
-          echo 'BEGIN_DEPENDENCY_PATCH'
-          gzip -c "$RUNNER_TEMP/dependency-fix.patch" | base64 -w 100
-          echo 'END_DEPENDENCY_PATCH'
-      - name: Test the proposed candidate with a fresh locked install
+      - name: Test the reviewed candidate with a fresh locked install
         run: |
           npm ci --ignore-scripts --no-audit
           npm audit signatures
+          npm audit --audit-level=high
           npm run check
-      - name: Preserve review reports (not an APK)
+      - name: Preserve the dependency review report (not an APK)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dependency-security-review
-          path: |
-            ${{ runner.temp }}/audit-before.json
-            ${{ runner.temp }}/audit-after.json
-            ${{ runner.temp }}/fix.txt
-            ${{ runner.temp }}/fix-targeted.txt
-            ${{ runner.temp }}/audit-targeted.json
-            ${{ runner.temp }}/dependency-fix.patch
+          path: ${{ runner.temp }}/audit-before.json
           if-no-files-found: error
   original-artifact:
     runs-on: ubuntu-latest
@@ -94,6 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: 775d1ad2e5b469a8e13d68d624669d7f0d348a40
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -137,6 +84,10 @@ jobs:
           for entry in pathlib.Path("dist/assets").glob("Profile-*.js"):
               data=entry.read_bytes()
               print(entry.name, hashlib.sha256(data).hexdigest(), "byte-identical:",data==sample)
+              if data == sample:
+                  break
+          else:
+              raise SystemExit("Flagged bundle did not match the pinned reference build")
           PY
       - name: Scan original APK and exact flagged file with current signatures
         if: always()
@@ -149,4 +100,3 @@ jobs:
           sudo freshclam
           clamscan --recursive --infected "$RUNNER_TEMP/suspect"
           echo 'Original sample: no detections by this scanner; this alone does not overrule Defender.'
-
