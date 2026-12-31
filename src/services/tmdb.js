@@ -95,7 +95,7 @@ export function getGenreLabel(genreIds = []) {
 }
 
 export async function fetchMovieDetails(movieId) {
-  const res = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=credits,reviews,videos`);
+  const res = await fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&append_to_response=credits,reviews,videos,external_ids`);
   if (!res.ok) return null;
   return await res.json();
 }

@@ -116,6 +116,10 @@ CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB s
 
 [Feed.jsx](src/pages/Feed.jsx) advances the deck immediately and sends watchlist saves in the background. [Gesture tests](tests/swipe.test.js) cover both directions, short flicks, reversals and vertical movement.
 
+### Where to watch
+
+JustWatch via TMDB supplies the providers for the selected country. The app ignores the shared TMDB watch URL. **Movie** opens the provider's title page using a verified link or a provider identifier from Wikidata. **Search** opens that service's search results and **Open** goes to the provider homepage. Services without a known official destination appear as text. See [watchLinks.js](src/lib/watchLinks.js) for provider mappings.
+
 ### Movie ratings
 
 Run [the movie score migration](supabase/migrations/202612310001_movie_scores.sql) after the community migration. Each account has one rating per movie. The CineSwipe mean includes all published scores, including ratings without text. Existing five-star votes count at twice their original value. TMDB audience scores and vote counts are shown separately.

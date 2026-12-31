@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { defaults, providerGroups, readSetting, remember } from '../lib/discovery';
 import { GENRE_MAP, fetchMovieTrailer } from '../services/tmdb';
 import { watchProviders } from '../services/catalogue';
+import { loadTitleIds, watchLink } from '../lib/watchLinks';
 
 function Sheet({ title, close, children }) {
   const dialog = useRef(null);
@@ -70,6 +71,14 @@ export function MovieTools({ movie }) {
   const [play, setPlay] = useState(false);
   const [region, setRegion] = useState(() => readSetting('cine.region','IN'));
   const [data, setData] = useState();
+  const [ids, setIds] = useState({});
+  useEffect(() => {
+    const controller = new AbortController();
+    loadTitleIds(movie,controller.signal).then(next=>{
+      if (!controller.signal.aborted) setIds(next);
+    }).catch(()=>{ /* Provider searches still work without title IDs. */ });
+    return () => controller.abort();
+  }, [movie]);
   useEffect(() => {
     const controller = new AbortController();
     watchProviders(movie.id, controller.signal).then(setData).catch(() => {
@@ -86,11 +95,19 @@ export function MovieTools({ movie }) {
       </select>
       <button className="cine-pill primary" onClick={()=>setPlay(true)}>▶ Trailer</button>
     </div>
-    {groups?.length ? groups.map(({label,link,services})=><div className="mt-4" key={label}>
+    {groups?.length ? groups.map(({label,services})=><div className="mt-4" key={label}>
       <h3 className="text-sm text-on-surface-variant mb-2">{label}</h3>
-      <div className="flex flex-wrap gap-2">{services.map(service=><a key={service.provider_id} href={link} target="_blank" rel="noreferrer" className="cine-pill">
-        <img className="w-6 h-6 rounded-md" loading="lazy" src={'https://image.tmdb.org/t/p/w92'+service.logo_path} alt="" />{service.provider_name}
-      </a>)}</div>
+      <div className="flex flex-wrap gap-2">{services.map(service=>{
+        const target = watchLink(service,movie,region,ids);
+        const content = <>
+          {service.logo_path && <img className="w-6 h-6 rounded-md" loading="lazy" src={'https://image.tmdb.org/t/p/w92'+service.logo_path} alt="" />}
+          {service.provider_name}
+        </>;
+        if (!target) return <span key={service.provider_id} className="inline-flex items-center gap-2 text-sm">{content}</span>;
+        return <a key={service.provider_id} href={target.url} target="_blank" rel="noopener noreferrer" className="cine-pill">
+          {content}<small className="text-primary">{target.action} ↗</small>
+        </a>;
+      })}</div>
     </div>) : <p className="mt-3 text-sm" role="status">{data === undefined ? 'Checking availability…' : data === null ? 'Availability is temporarily unavailable.' : 'No providers listed for this country.'}</p>}
     <p className="mt-4 text-xs text-on-surface-variant">Availability by <a className="underline" href="https://www.justwatch.com/">JustWatch</a> via TMDB</p>
     {play && <Trailer movie={movie} close={()=>setPlay(false)}/>}

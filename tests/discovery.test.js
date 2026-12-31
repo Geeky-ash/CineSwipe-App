@@ -21,9 +21,12 @@ test('likes promote similar movies and skips reduce their rank, without mutating
   assert.deepEqual(rankMovies(films,[{genres:[3],direction:1},{genres:[1],direction:-1}]).map(m=>m.id),[3,2,1]);
   assert.deepEqual(rankMovies(films,[]).map(m=>m.id),[1,2,3]);
 });
-test('watch providers stay regional and only use TMDB destinations',()=>{
-  const data={results:{IN:{link:'https://www.themoviedb.org/movie/3/watch',rent:[{}],ads:[]},GB:{link:'https://invalid.example',buy:[{}]}}};
+test('watch providers stay regional and discard the shared TMDB redirect',()=>{
+  const service={provider_name:'Netflix',provider_id:8};
+  const data={results:{IN:{link:'https://www.themoviedb.org/movie/3/watch',rent:[service],ads:[]},GB:{link:'https://invalid.example',buy:[{}]}}};
   assert.equal(providerGroups(data,'IN')[0].label,'Rent');
+  assert.deepEqual(providerGroups(data,'IN')[0].services,[service]);
+  assert.equal(providerGroups(data,'IN')[0].link,undefined);
   assert.deepEqual(providerGroups(data,'US'),[]);
   assert.deepEqual(providerGroups(data,'GB'),[]);
 });

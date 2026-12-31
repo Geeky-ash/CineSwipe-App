@@ -57,8 +57,10 @@ export function feedback() {
 
 export function providerGroups(data, region) {
   const offers = data.results?.[region];
-  if (!offers?.link?.startsWith('https://www.themoviedb.org/')) return [];
+  if (!offers) return [];
   return Object.entries({ flatrate: 'Subscription', free: 'Free', ads: 'With ads', rent: 'Rent', buy: 'Buy' })
-    .filter(([type]) => offers[type]?.length)
-    .map(([type, label]) => ({ label, link: offers.link, services: offers[type] }));
+    .filter(([type]) => Array.isArray(offers[type]))
+    .map(([type,label]) => ({label,services:offers[type].filter(s =>
+      Number.isInteger(s?.provider_id) && typeof s.provider_name==='string' && s.provider_name.trim())}))
+    .filter(group => group.services.length);
 }
