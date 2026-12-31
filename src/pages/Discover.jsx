@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, ChevronDown, Clapperboard, Flame, Globe2, Heart,
-  MessagesSquare, Search, Shuffle, Sparkles, Star, Tickets, X } from 'lucide-react';
+  MessagesSquare, Search, Sparkles, Star, Tickets, X } from 'lucide-react';
 import { countries, readSetting, remember, streamingShelves } from '../lib/discovery';
 import { catalogueList } from '../services/catalogue';
 import { getGenreLabel, searchMovies } from '../services/tmdb';
@@ -110,9 +110,9 @@ function Charts() {
       </label>
     </div>
     {error ? <Failure retry={retry} /> : !items ? <div className="cine-skeleton h-64" /> :
-      <ol>{items.filter(m => !m.adult).slice(0, 5).map((movie, index) =>
+      <ol className="cine-panel">{items.filter(m => !m.adult).slice(0, 5).map((movie, index) =>
         <li key={movie.id}><Link to={'/movie/'+movie.id}>
-          <b>{index + 1}</b><Cover movie={movie} small />
+          <b>{String(index + 1).padStart(2, '0')}</b><Cover movie={movie} small />
           <div><Caption movie={movie} />
             {movie.vote_count > 0 && Number.isFinite(movie.vote_average) &&
               <small title={movie.vote_count+' TMDB votes'}><Star size={13} fill="currentColor" />{movie.vote_average.toFixed(1)}/10 · TMDB</small>}
@@ -126,9 +126,9 @@ function Featured() {
     <section>
       <div className="d-head"><h2><Sparkles aria-hidden="true" />Featured</h2></div>
       <div className="d-promos">
-        <Link to="/match"><Shuffle aria-hidden="true" /><span>Movie Match</span>
+        <Link to="/match"><i aria-hidden="true"><Heart /></i><span>Movie Match</span>
           <strong>Pick a film together <ArrowUpRight /></strong></Link>
-        <Link to="/clubs"><MessagesSquare aria-hidden="true" /><span>Film Clubs</span>
+        <Link to="/clubs"><i aria-hidden="true"><MessagesSquare /></i><span>Film Clubs</span>
           <strong>Join the discussion <ArrowUpRight /></strong></Link>
       </div>
     </section>
@@ -162,7 +162,7 @@ export default function Discover() {
         </label>
       </header>
       <div className="d-genres" role="group" aria-label="Genres and styles">
-        {Object.keys(genres).map(name => <button key={name} aria-pressed={genre === name && term.length < 2}
+        {Object.keys(genres).map(name => <button key={name} className={genre === name && term.length < 2 ? 'cine-pill primary' : 'cine-pill'} aria-pressed={genre === name && term.length < 2}
           onClick={() => { setGenre(name); setQuery(''); }}>{name}</button>)}
       </div>
       {term.length >= 2 ? <Shelf key="search" results title="Search results" icon={Search} path="search" params={{ query: term }} />
