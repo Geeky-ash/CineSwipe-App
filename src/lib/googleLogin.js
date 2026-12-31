@@ -1,4 +1,4 @@
-export async function startGoogleLogin(client, url, publicKey, redirectTo) {
+export async function startGoogleLogin(client, url, publicKey, redirectTo, openExternal) {
   if (!client) throw new Error('Sign-in is not configured. You can continue as a guest.');
 
   // The OAuth helper navigates immediately, so an offline project would
@@ -19,5 +19,18 @@ export async function startGoogleLogin(client, url, publicKey, redirectTo) {
     throw new Error('Google sign-in is disabled. Try email instead.');
   }
 
-  return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  if (!openExternal) {
+    return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  }
+  const response = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, skipBrowserRedirect: true },
+  });
+  if (response.error) return response;
+  const authorize = new URL(response.data?.url || '');
+  if (authorize.origin !== new URL(url).origin || authorize.pathname !== '/auth/v1/authorize') {
+    throw new Error('Invalid sign-in URL. Please try again.');
+  }
+  await openExternal(authorize.href);
+  return response;
 }

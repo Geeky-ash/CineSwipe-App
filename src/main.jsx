@@ -7,6 +7,7 @@ import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import './index.css'
 import App from './App.jsx'
+import { installNativeAuthCallback } from './lib/supabase'
 
 /* ── Capacitor Native Setup ──────────────────────────────────────────────── */
 if (Capacitor.isNativePlatform()) {
@@ -17,6 +18,7 @@ if (Capacitor.isNativePlatform()) {
 }
 
 monitor();
+installNativeAuthCallback();
 try {
   const destination = returnPath(sessionStorage.getItem('cine.return') || '');
   if (location.pathname === '/' && (location.hash.includes('access_token=') || location.search.includes('code='))) {

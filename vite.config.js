@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-180.png', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['brand-mark.png', 'favicon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'],
       manifest: false,
       workbox: {
         navigateFallback: '/index.html',

@@ -18,9 +18,16 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleError, setGoogleError] = useState('');
+  const [googleError, setGoogleError] = useState(() => {
+    try {
+      return sessionStorage.getItem('cine.native.auth.error') || '';
+    } catch { return ''; }
+  });
   const [message, setMessage] = useState('');
   const [bgImage, setBgImage] = useState('');
+  useEffect(() => {
+    try { sessionStorage.removeItem('cine.native.auth.error'); } catch { /* Storage blocked. */ }
+  }, []);
 
   useEffect(() => {
     // Fetch a dynamic trending poster for the background
@@ -81,7 +88,7 @@ export default function Login() {
       <div className="auth-art" aria-hidden="true" />
       <section className="auth-content" aria-labelledby="auth-title">
         <header className="auth-heading">
-          <img src="/icon-192.png" alt="CineSwipe" width="48" height="48" />
+          <img src="/brand-mark.png" alt="CineSwipe" width="56" height="56" />
           <h1 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
           <p>{mode === 'signin' ? 'Sign in to your film library.' : 'Discover films and find your people.'}</p>
         </header>

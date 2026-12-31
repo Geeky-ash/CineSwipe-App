@@ -28,3 +28,19 @@ test('enabled Google sign-in uses Supabase and returns to the current app origin
     { provider: 'google', options: { redirectTo: origin } },
   ]);
 });
+
+test('Android requests PKCE redirect and explicitly opens the system browser', async (t) => {
+  const redirect = 'com.webdose.cineswipe://auth/callback';
+  const authUrl = project + '/auth/v1/authorize?provider=google';
+  const signInWithOAuth = t.mock.fn(async () => ({ data: { url: authUrl }, error: null }));
+  const openExternal = t.mock.fn(async () => {});
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ external: { google: true } }));
+  await startGoogleLogin({ auth: { signInWithOAuth } }, project, 'public', redirect, openExternal);
+  assert.deepEqual(signInWithOAuth.mock.calls[0].arguments, [
+    { provider: 'google', options: { redirectTo: redirect, skipBrowserRedirect: true } },
+  ]);
+  assert.deepEqual(openExternal.mock.calls[0].arguments, [authUrl]);
+  signInWithOAuth.mock.mockImplementation(async () => ({ data: { url: 'https://other.example/auth/v1/authorize' }, error: null }));
+  await assert.rejects(startGoogleLogin({ auth: { signInWithOAuth } }, project, 'public', redirect, openExternal), /Invalid sign-in URL/);
+  assert.equal(openExternal.mock.callCount(), 1);
+});
