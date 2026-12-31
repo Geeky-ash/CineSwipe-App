@@ -12,7 +12,7 @@ export function Preferences() {
   </div>;
 }
 
-export function Publishing({movies,user}) {
+export function Publishing({movies,user,onDelete}) {
   const query = useCommunity(useCallback(async()=>{
     const [person,picks] = await Promise.all([
       result(supabase.from('cine_people').select('*').eq('id',user.id).maybeSingle()),
@@ -24,8 +24,8 @@ export function Publishing({movies,user}) {
   const [confirm,setConfirm] = useState(false);
   const choices = [...picks,...movies.filter(m=>!picks.some(p=>p.movie_id===m.movie_id))];
   return <section className="cine-panel mb-6">
-    <Preferences/>
-    <details>
+
+    <details open>
       <summary className="font-bold cursor-pointer text-primary">Public profile &amp; shared watchlist</summary>
       <p className="text-sm text-on-surface-variant my-4">Your library stays private. Your handle, bio, reviews and individually published picks are public. A shared pick stays public until you unpublish it here.</p>
       <Notice query={query}/>
@@ -51,7 +51,7 @@ export function Publishing({movies,user}) {
         })}
         <button className="text-error mt-4" onClick={()=>setConfirm(!confirm)}>{confirm?'Cancel':'Remove public profile'}</button>
         {confirm && <div className="mt-3">This deletes your published picks, reviews, posts and memberships. Clubs and other members’ posts will remain.
-          <button className="cine-pill" disabled={query.busy} onClick={()=>query.run(()=>result(supabase.from('cine_people').delete().eq('id',user.id)))}>Confirm deletion</button></div>}
+          <button className="cine-pill" disabled={query.busy} onClick={async()=>{if(await query.run(()=>result(supabase.from('cine_people').delete().eq('id',user.id)))) {setConfirm(false);onDelete?.();}}}>Confirm deletion</button></div>}
       </>}
     </details>
   </section>;
