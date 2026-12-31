@@ -20,3 +20,45 @@
 .club-discussion button:disabled { opacity: .55; }
 .club-discussion time { font-size: .78rem; color: #c5bdc2; }
 .club-discussion article button:hover { color: #ffadc2; }
+
+.community-page { padding:26px 20px 32px; }
+.community-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.community-title { font-size:clamp(25px,3vw,38px); font-weight:700; letter-spacing:-.04em; line-height:1.1; }
+.community-match { flex:none; background:#241d22; color:var(--color-primary); font-size:13px; }
+.community-tabs { display:flex; align-items:center; gap:22px; margin:14px 0 16px; border-bottom:1px solid #ffffff19; }
+.community-tab { min-height:44px; border-bottom:2px solid transparent; font-size:14px; color:var(--color-on-surface-variant); font-weight:700; }
+.community-tab[aria-current="page"] { border-color:var(--color-primary); color:var(--color-primary); }
+.community-preferences { margin-top:24px; }
+.club-directory-toolbar { margin:12px 0 16px; }
+.club-directory-toolbar .cine-input { flex:1 1 140px; font-size:14px; padding:10px 13px; border-radius:11px; min-height:44px; }
+.club-directory-toolbar > .cine-pill { white-space:nowrap; min-height:44px; }
+.club-directory-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.club-card { min-width:0; display:grid; grid-template-columns:40px minmax(0,1fr); gap:12px; align-content:start; padding:15px; background:#161517; border:1px solid #ffffff16; border-radius:14px; }
+.club-card .club-badge.material-symbols-outlined { width:40px; height:40px; border-radius:10px; font-size:21px; }
+.club-card-body { min-width:0; }
+.club-card-heading { display:flex; align-items:baseline; gap:6px 12px; justify-content:space-between; flex-wrap:wrap; }
+.club-card-heading h2 { font-family:inherit; font-size:17px; font-weight:800; line-height:1.25; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.club-card-heading span { color:#aca5ae; font-size:11px; white-space:nowrap; }
+.club-card-body p { font-size:13px; line-height:1.45; color:#c2bbc4; margin-top:6px; overflow-wrap:anywhere; }
+.club-card-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:2px; }
+.club-view,.club-join { min-height:44px; font-weight:800; font-size:12px; text-align:left; }
+.club-view { color:var(--color-primary); }
+.club-view span { font-size:14px; }
+.club-join { border-radius:9px; padding-inline:14px; background:#2d2029; color:var(--color-primary); }
+.club-join:disabled { opacity:.5; }
+.club-joined { font-size:11px; color:#b9b0be; }
+@media(max-width:640px) {
+  .community-page { padding:16px 14px 24px; }
+  .community-heading .cine-pill { font-size:12px; padding:8px 12px; }
+  .community-tabs { margin:8px 0 12px; gap:24px; }
+  .community-tab { font-size:13px; }
+  .club-directory-toolbar { gap:8px; margin:10px 0 12px; }
+  .club-directory-toolbar .cine-pill { font-size:12px; padding:7px 10px; }
+  .club-directory-grid { grid-template-columns:1fr; gap:9px; }
+  .club-card { padding:12px; gap:10px; }
+  .club-card-heading h2 { font-size:16px; }
+  .club-card-body p { font-size:12px; margin-top:4px; }
+  .community-page .cine-panel { border-radius:14px; padding:14px; font-size:13px; }
+  .community-page .cine-panel h2 { font-size:20px; }
+  .community-page .cine-panel .cine-input { padding:9px 11px; font-size:14px; }
+}

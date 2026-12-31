@@ -83,3 +83,32 @@
 }
 @media(max-width:500px) { .library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:380px) { .library-tabs small { display:none; } }
+
+@media(max-width:700px) {
+  .library { padding:16px 14px 24px; }
+  .library-banner { padding:14px; border-radius:15px; background:linear-gradient(130deg,#201b20,#151317); }
+  .library-identity { gap:11px; }
+  .library-avatar { width:52px; padding:2px; font-size:25px; }
+  .library-avatar img { border-width:2px; }
+  .library-kicker { font-size:9px; letter-spacing:.08em; gap:4px; }
+  .library h1 { font-size:23px; margin:5px 0; }
+  .library-identity p:not(.library-kicker) { font-size:12px; line-height:1.4; }
+  .library-buttons { margin-top:10px; gap:7px; }
+  .library-buttons .cine-pill,.library-buttons .cine-tool { min-height:40px; font-size:12px; border-radius:10px; }
+  .library-buttons .cine-tool { width:40px; }
+  .library-layout { margin-top:8px; gap:19px; }
+  .library-tabs { margin-bottom:12px; gap:7px; }
+  .library-tabs button { padding:10px 0; min-height:44px; font-size:12px; }
+  .library-bar { margin-bottom:12px; }
+  .library-bar label,.library-bar select { height:42px; border-radius:10px; }
+  .library-bar label { min-width:110px; }
+  .library-bar input { font-size:14px; }
+  .library-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 9px; }
+  .library-art { border-radius:9px; margin-bottom:6px; }
+  .library-item { font-size:12px; line-height:1.35; }
+  .library-remove { width:32px; height:32px; top:5px; right:5px; }
+  .library-remove::after { content:""; position:absolute; inset:-6px; }
+  .library aside .cine-panel { padding:14px; border-radius:14px; }
+  .library h2 { font-size:18px; }
+}
+@media(max-width:350px) { .library-tabs button { font-size:11px; } .library-bar label { min-width:100%; } .library-bar input { font-size:16px; } }

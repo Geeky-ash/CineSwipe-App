@@ -117,3 +117,36 @@
 }
 @media(max-width:480px) { .d-grid:not(.d-strip) { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(prefers-reduced-motion:reduce) { .d-cover img { transition:none; } }
+
+/* Browse more artwork without making controls or headings dominate the phone. */
+@media(max-width:740px) {
+  .discover { --space:25px; min-height:var(--app-content-height); }
+  .d-wrap { padding:16px 14px 24px; }
+  .discover h1 { font-size:27px; line-height:1.05; }
+  .discover header { gap:10px; }
+  .discover header .d-select,.d-search { height:42px; border-radius:10px; }
+  .d-search { padding:0 11px; gap:8px; }
+  .d-search input { font-size:16px; }
+  .d-genres,.d-strip { margin-inline:-14px; padding-inline:14px; scroll-padding-inline:14px; }
+  .d-genres { gap:7px; margin-block:10px 16px; }
+  .d-genres button { font-size:12px; padding:7px 12px; min-height:40px; border-radius:9px; }
+  .d-head { min-height:30px; margin-bottom:9px; }
+  .d-head h2 { font-size:18px; gap:6px; }
+  .d-head img { width:22px; border-radius:5px; }
+  .d-head button,.d-head label { font-size:11px; min-height:40px; }
+  .d-grid { gap:14px 10px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .d-grid:not(.d-strip) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .d-strip > * { flex-basis:clamp(94px,29vw,145px); }
+  .d-cover { border-radius:9px; }
+  .d-caption { margin-top:6px; font-size:12px; }
+  .d-caption span { font-size:10px; margin-top:2px; }
+  .d-promos a { padding:11px; border-radius:12px; min-height:83px; }
+  .d-promos strong { font-size:14px; }
+  .d-promos span { font-size:9px; }
+  .d-charts a { grid-template-columns:27px 40px minmax(0,1fr); padding:7px 0; }
+  .d-charts ol { padding:0 10px; border-radius:12px; }
+  .d-charts b { font-size:15px; }
+  .d-charts a div { margin-left:9px; }
+  .d-charts small { font-size:10px; }
+  .d-note { font-size:12px; }
+}

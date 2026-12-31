@@ -38,9 +38,8 @@ export default function TopNav() {
           Transparent / subtle blur — logo left, actions right
           ═══════════════════════════════════════════════════════════════════ */}
       <nav
-        className="fixed top-0 left-0 right-0 z-[100] lg:hidden flex items-center justify-between px-4 py-3 transition-all duration-300"
+        className="app-mobile-header fixed top-0 left-0 right-0 z-[100] lg:hidden flex items-center justify-between"
         style={{
-          paddingTop: 'max(12px, env(safe-area-inset-top))',
           ...(isMovieDetails ? {
             background: 'linear-gradient(to bottom, rgba(0,0,0,0.4), transparent)',
             backdropFilter: 'blur(24px)',
@@ -70,7 +69,7 @@ export default function TopNav() {
           </button>
 
           <button
-            onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
+            aria-label="Profile" onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
             className="flex items-center justify-center w-10 h-10 rounded-full glass-panel ghost-border hover:bg-surface-container-highest transition-all relative"
           >
             {session?.user?.user_metadata?.avatar_url ? (
@@ -190,7 +189,7 @@ export default function TopNav() {
             </button>
 
             <button
-              onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
+              aria-label="Profile" onClick={() => session ? setShowDropdown(!showDropdown) : navigate('/login')}
               className="flex items-center justify-center w-10 h-10 rounded-full glass-panel ghost-border hover:bg-surface-container-highest transition-all relative"
             >
               {session?.user?.user_metadata?.avatar_url ? (

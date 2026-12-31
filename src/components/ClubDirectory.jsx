@@ -120,9 +120,10 @@ export default function ClubDirectory({uid}) {
   </>;
 
   return <>
-    {person ? <CreateClub query={query} open={open}/> : onboard}
-    <div className="club-actions my-5">
+    {person ? <CreateClub query={query} open={open}/> : uid && onboard}
+    <div className="club-directory-toolbar club-actions">
       <input className="cine-input" type="search" placeholder="Search clubs or genres" aria-label="Search clubs" value={term} onChange={e=>setTerm(e.target.value)}/>
+      {!uid && onboard}
       {person && <button aria-pressed={mine} className={'cine-pill '+(mine?'primary':'')} onClick={()=>setMine(!mine)}>My clubs · {memberships.length}</button>}
     </div>
     <Notice query={query}/>
@@ -130,17 +131,20 @@ export default function ClubDirectory({uid}) {
       <p className="mb-3">{term?'No clubs match this search.':mine?'You haven’t joined a club yet.':'No clubs yet.'}</p>
       {(term || mine) && <button className="cine-pill" onClick={()=>{setTerm('');setMine(false);}}>Show all clubs</button>}
     </div>}
-    <div className="grid sm:grid-cols-2 gap-4">
-      {list.map(club=><article key={club.id} className="cine-panel flex flex-col">
-        <div className="flex items-center justify-between text-sm text-on-surface-variant">
-          <Badge name={club.name}/>{club.count} {club.count===1?'member':'members'}
-        </div>
-        <h2 className="font-headline text-2xl font-bold mt-5">{club.name}</h2>
-        <p className="text-on-surface-variant mt-2 mb-6 flex-1">{club.description}</p>
-        <div className="club-actions">
-          <button className={'cine-pill '+(club.joined?'primary':'')} onClick={()=>open(club.id)}>{club.joined?'Open discussion':'View club'}</button>
-          {person && !club.joined && <button className="cine-pill primary" disabled={query.busy} onClick={()=>change(club)}>Join club</button>}
-          {club.joined && <span className="text-sm text-primary">✓ Joined</span>}
+    <div className="club-directory-grid">
+      {list.map(club=><article key={club.id} className="club-card">
+        <Badge name={club.name}/>
+        <div className="club-card-body">
+          <div className="club-card-heading">
+            <h2>{club.name}</h2>
+            <span>{club.count} {club.count===1?'member':'members'}</span>
+          </div>
+          <p>{club.description}</p>
+          <div className="club-card-actions">
+            <button className="club-view" onClick={()=>open(club.id)}>{club.joined?'Open discussion':'View club'} <span aria-hidden="true">↗</span></button>
+            {person && !club.joined && <button className="club-join" disabled={query.busy} onClick={()=>change(club)}>Join</button>}
+            {club.joined && <span className="club-joined">Joined</span>}
+          </div>
         </div>
       </article>)}
     </div>

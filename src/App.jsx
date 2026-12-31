@@ -36,7 +36,7 @@ function PageWrapper({ children }) {
       animate="animate"
       exit="exit"
       transition={pageTransition}
-      className="w-full min-h-[100dvh]"
+      className="page-content w-full"
     >
       {children}
     </motion.div>
@@ -88,17 +88,16 @@ function AnimatedRoutes() {
 
 function MainLayout() {
   const location = useLocation();
-  const isMovieDetails = location.pathname.startsWith('/movie/');
+  const isLogin = location.pathname === '/login';
+  const immersive = location.pathname.startsWith('/movie/') || location.pathname === '/cinesnaps';
 
   return (
-    <div className="w-full min-h-[100dvh] bg-surface-container-lowest text-on-surface transition-all duration-300">
-      <TopNav />
-      {/* On movie details, no top padding — backdrop extends behind transparent navbar.
-          On all other routes, standard top padding for the fixed navbar. */}
-      <div className={location.pathname === '/' ? '' : `${isMovieDetails ? 'pt-0' : 'pt-14 lg:pt-16'} pb-24 lg:pb-0`}>
+    <div className="app-shell w-full min-h-[100dvh] bg-surface-container-lowest text-on-surface">
+      {!isLogin && <TopNav />}
+      <div className={isLogin ? 'app-auth' : immersive ? 'app-immersive' : 'app-route'}>
         <AnimatedRoutes />
       </div>
-      <BottomNav />
+      {!isLogin && <BottomNav />}
     </div>
   );
 }
