@@ -39,8 +39,8 @@ jobs:
           npm uninstall --package-lock-only --ignore-scripts --no-audit --no-fund react-player canvas-confetti clsx tailwind-merge
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @capacitor/android@8.7.2 @capacitor/core@8.7.2 @capacitor/cli@8.7.2
           npm uninstall --package-lock-only --ignore-scripts --no-audit --no-fund @vitejs/plugin-react
-          npm view @vitejs/plugin-react@6.0.1 peerDependencies --json
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact vite@8.4.6 @vitejs/plugin-react@6.0.1
+          npm view @vitejs/plugin-react-swc@latest version peerDependencies --json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact vite@8.4.6 @vitejs/plugin-react-swc@latest
           # Vite 8 supports the function form of manualChunks; the deprecated
           # object form is no longer supported by Rolldown.
           python - <<'PY'
@@ -57,7 +57,7 @@ jobs:
             }"""
           if old not in s:
               raise SystemExit("Unexpected Vite config; update manually")
-          p.write_text(s.replace(old,new))
+          p.write_text(s.replace(old,new).replace('@vitejs/plugin-react', '@vitejs/plugin-react-swc'))
           PY
           npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/fix-targeted.txt" 2>&1 || true
           cat "$RUNNER_TEMP/fix-targeted.txt"
