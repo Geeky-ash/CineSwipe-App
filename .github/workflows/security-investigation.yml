@@ -1,0 +1,115 @@
+name: Android security investigation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/security-investigation.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Audit the locked dependency graph
+        shell: bash
+        run: |
+          set -eu
+          npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-before.json" || true
+          node -e 'const r=require(process.argv[1]); if (!r.metadata || !r.vulnerabilities) {console.error(r.error||r); process.exit(1)}; console.log(JSON.stringify({summary:r.metadata.vulnerabilities, findings:Object.values(r.vulnerabilities).map(v=>({name:v.name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}))},null,2))' "$RUNNER_TEMP/audit-before.json"
+      - name: Propose compatible patches without executing install scripts
+        shell: bash
+        run: |
+          set -eu
+          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/fix.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/fix.txt"
+          npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-after.json" || true
+          node -e 'const r=require(process.argv[1]); if(!r.metadata || !r.vulnerabilities) {console.error(r.error||r);process.exit(1)}; console.log(JSON.stringify({summary:r.metadata.vulnerabilities,remaining:r.vulnerabilities},null,2))' "$RUNNER_TEMP/audit-after.json"
+          git diff --stat -- package.json package-lock.json
+          # The patch is a proposal only; it must be reviewed before it is committed.
+          git diff --binary -- package.json package-lock.json > "$RUNNER_TEMP/dependency-fix.patch"
+          echo 'BEGIN_DEPENDENCY_PATCH'
+          gzip -c "$RUNNER_TEMP/dependency-fix.patch" | base64 -w 100
+          echo 'END_DEPENDENCY_PATCH'
+      - name: Preserve review reports (not an APK)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dependency-security-review
+          path: |
+            ${{ runner.temp }}/audit-before.json
+            ${{ runner.temp }}/audit-after.json
+            ${{ runner.temp }}/fix.txt
+            ${{ runner.temp }}/dependency-fix.patch
+          if-no-files-found: error
+  original-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Retrieve original APK for isolated static analysis only
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cineswipe-android-debug
+          run-id: 52968447814
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/suspect
+      - name: Hash the original APK and flagged bundle (never execute it)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib, zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"suspect"
+          apk=root/"app-debug.apk"
+          print("APK SHA256:",hashlib.sha256(apk.read_bytes()).hexdigest())
+          with zipfile.ZipFile(apk) as z:
+              name="assets/public/assets/Profile-Dlr3k8JK.js"
+              info=z.getinfo(name)
+              if info.file_size > 2_000_000:
+                  raise ValueError("unexpected bundle size")
+              data=z.read(name)
+              print("Flagged JS SHA256:",hashlib.sha256(data).hexdigest(),"bytes:",len(data))
+              (root/"flagged-profile.js").write_bytes(data)
+          PY
+      - name: Verify registry package integrity and build a reference from source
+        shell: bash
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm audit signatures
+          npm run build
+      - name: Compare the flagged chunk to the reference
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib
+          sample=(pathlib.Path(os.environ["RUNNER_TEMP"])/"suspect"/"flagged-profile.js").read_bytes()
+          for entry in pathlib.Path("dist/assets").glob("Profile-*.js"):
+              data=entry.read_bytes()
+              print(entry.name, hashlib.sha256(data).hexdigest(), "byte-identical:",data==sample)
+          PY
+      - name: Scan original APK and exact flagged file with current signatures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          clamscan --recursive --infected "$RUNNER_TEMP/suspect"
+          echo 'Original sample: no detections by this scanner; this alone does not overrule Defender.'
+
