@@ -52,15 +52,13 @@ export default function TopNav() {
         }}
       >
         {/* Logo */}
-        <div
+        <button type="button" aria-label="CineSwipe home"
           onClick={() => navigate('/')}
           className="cursor-pointer flex items-center gap-2"
         >
-          <div className="w-8 h-8 rounded-lg neon-gradient flex items-center justify-center neon-glow">
-            <span className="material-symbols-outlined text-on-primary-fixed text-[18px] filled">movie</span>
-          </div>
+          <img src="/brand-mark.png" width="36" height="36" alt="" className="w-9 h-9 rounded-[10px] object-contain" />
           <span className="font-headline font-bold text-lg tracking-tight text-on-surface">CineSwipe</span>
-        </div>
+        </button>
 
         {/* Actions: Notification + Profile */}
         <div className="flex items-center gap-1" ref={mobileRef}>
@@ -145,15 +143,13 @@ export default function TopNav() {
         <div className="max-w-[1800px] w-full mx-auto flex items-center gap-12">
 
           {/* Logo */}
-          <div
+          <button type="button" aria-label="CineSwipe home"
             onClick={() => navigate('/')}
             className="cursor-pointer flex-shrink-0 flex items-center gap-2"
           >
-            <div className="w-8 h-8 rounded-lg neon-gradient flex items-center justify-center neon-glow">
-              <span className="material-symbols-outlined text-on-primary-fixed text-[18px] filled">movie</span>
-            </div>
+            <img src="/brand-mark.png" width="36" height="36" alt="" className="w-9 h-9 rounded-[10px] object-contain" />
             <span className="font-headline font-bold text-xl tracking-tight">CineSwipe</span>
-          </div>
+          </button>
 
           {/* Navigation Tabs */}
           <div className="flex-1 flex gap-8">

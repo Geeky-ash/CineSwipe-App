@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const MOVIE_QUOTES = [
   { quote: "I'm gonna make him an offer he can't refuse.", film: 'The Godfather' },
@@ -18,18 +18,9 @@ const MOVIE_QUOTES = [
   { quote: 'With great power comes great responsibility.', film: 'Spider-Man' },
 ];
 
-const LOADER_ICONS = ['🎥', '🎞️', '🍿'];
-
 export default function StitchLoader({ vibeLabel }) {
-  const [iconIndex, setIconIndex] = useState(0);
+  const reduceMotion = useReducedMotion();
   const [randomQuote] = useState(() => MOVIE_QUOTES[Math.floor(Math.random() * MOVIE_QUOTES.length)]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIconIndex((i) => (i + 1) % LOADER_ICONS.length);
-    }, 800);
-    return () => clearInterval(interval);
-  }, []);
 
   return (
     <div className="h-[100dvh] w-full flex flex-col items-center justify-center bg-surface-container-lowest text-on-surface">
@@ -38,19 +29,16 @@ export default function StitchLoader({ vibeLabel }) {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-primary/5 rounded-full blur-[100px]" />
       </div>
 
-      {/* Cycling icon */}
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={iconIndex}
-          initial={{ opacity: 0, scale: 0.5, rotateY: -90 }}
-          animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-          exit={{ opacity: 0, scale: 0.5, rotateY: 90 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          className="text-6xl mb-8 block relative z-10"
-        >
-          {LOADER_ICONS[iconIndex]}
-        </motion.span>
-      </AnimatePresence>
+      {/* CineSwipe identity */}
+      <motion.img
+        src="/brand-mark.png"
+        alt="CineSwipe"
+        width={80}
+        height={80}
+        animate={reduceMotion ? undefined : { opacity: [0.64, 1, 0.64] }}
+        transition={reduceMotion ? undefined : { duration: 1.8, repeat: Infinity }}
+        className="w-20 h-20 rounded-2xl mb-6 relative z-10"
+      />
 
       {/* Label */}
       <p className="font-label tracking-[0.25em] text-xs text-on-surface-variant uppercase mb-8 relative z-10">
