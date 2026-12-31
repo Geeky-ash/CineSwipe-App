@@ -34,12 +34,27 @@ jobs:
           cat "$RUNNER_TEMP/fix.txt"
           npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-after.json" || true
           node -e 'const r=require(process.argv[1]); if(!r.metadata || !r.vulnerabilities) {console.error(r.error||r);process.exit(1)}; console.log(JSON.stringify({summary:r.metadata.vulnerabilities,remaining:r.vulnerabilities},null,2))' "$RUNNER_TEMP/audit-after.json"
+          # Remove libraries no longer imported by CineSwipe and explicitly update
+          # the incompatible build dependencies identified in the audit.
+          npm uninstall --package-lock-only --ignore-scripts --no-audit --no-fund react-player canvas-confetti clsx tailwind-merge
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact @capacitor/android@8.7.2 @capacitor/core@8.7.2 @capacitor/cli@8.7.2
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact vite@8.4.6 @vitejs/plugin-react@latest
+          npm audit fix --package-lock-only --ignore-scripts --no-fund > "$RUNNER_TEMP/fix-targeted.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/fix-targeted.txt"
+          npm audit --json --ignore-scripts > "$RUNNER_TEMP/audit-targeted.json" || true
+          node -e 'const r=require(process.argv[1]);if(!r.metadata || !r.vulnerabilities) process.exit(1);console.log(JSON.stringify({summary:r.metadata.vulnerabilities,remaining:r.vulnerabilities},null,2))' "$RUNNER_TEMP/audit-targeted.json"
+          cat package.json
           git diff --stat -- package.json package-lock.json
           # The patch is a proposal only; it must be reviewed before it is committed.
           git diff --binary -- package.json package-lock.json > "$RUNNER_TEMP/dependency-fix.patch"
           echo 'BEGIN_DEPENDENCY_PATCH'
           gzip -c "$RUNNER_TEMP/dependency-fix.patch" | base64 -w 100
           echo 'END_DEPENDENCY_PATCH'
+      - name: Test the proposed candidate with a fresh locked install
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm audit signatures
+          npm run check
       - name: Preserve review reports (not an APK)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -49,6 +64,8 @@ jobs:
             ${{ runner.temp }}/audit-before.json
             ${{ runner.temp }}/audit-after.json
             ${{ runner.temp }}/fix.txt
+            ${{ runner.temp }}/fix-targeted.txt
+            ${{ runner.temp }}/audit-targeted.json
             ${{ runner.temp }}/dependency-fix.patch
           if-no-files-found: error
   original-artifact:
