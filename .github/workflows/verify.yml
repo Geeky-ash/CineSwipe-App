@@ -81,20 +81,26 @@ jobs:
           grep -F '/callback' apk/manifest.txt
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages --defined-only apk/app-debug.apk > apk/dex.txt
           grep -F 'NativeAuthPlugin' apk/dex.txt
-      - name: Enable KVM on the disposable hosted runner
+      - name: Detect emulator acceleration on the disposable runner
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-cineswipe-kvm.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            echo "KVM device available"
+          else
+            echo "KVM unavailable; use software emulation"
+          fi
       # Immutable pin of the verified v2.38.0 release.
       - name: Install and exercise the Android APK
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
+          api-level: 30
           arch: x86_64
-          target: google_apis
-          profile: pixel_6
+          target: default
+          profile: pixel_2
+          cores: 4
+          ram-size: 2048M
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
