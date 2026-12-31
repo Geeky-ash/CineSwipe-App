@@ -1,3 +1,4 @@
+<p align="center"><img src="public/brand-mark.png" width="112" height="112" alt="CineSwipe logo – film, play and swipe" /></p>
 <h1 align="center">CineSwipe</h1>
 
 <p align="center">
@@ -86,7 +87,7 @@ Open [localhost:5173](http://localhost:5173) or the address printed by Vite. Res
 1. Fill in the Supabase project URL and its **publishable or anon key**. Vite exposes `VITE_` values to browsers. Keep service role keys and OAuth client secrets out of these variables.
 2. Run [supabase_schema.sql](supabase_schema.sql) in the Supabase SQL editor. It creates `Watchlist` and `SavedActors` with owner-only access and unique indexes. For an existing database, back it up first and resolve duplicate user/movie or user/actor pairs before applying the indexes.
 3. Enable the email and Google providers in Supabase Auth. For Google, register the callback URL shown by Supabase as an authorized redirect URI in your Google OAuth client.
-4. In Supabase Auth, add your app origins to the redirect allow list. Include the exact local address, such as `http://localhost:5173`, and your deployed URL.
+4. In Supabase Auth, add your app origins to the redirect allow list. Include the exact local address, such as `http://localhost:5173`, your deployed URL, and `com.webdose.cineswipe://auth/callback` for the Android app.
 
 If Google sign-in cannot reach the service, check that the Supabase project is active and that both public settings belong to the same project.
 
@@ -141,6 +142,8 @@ group by p.club, p.id order by latest desc;
 ### Android and installation
 
 Use Node 22, JDK 21 and the Android SDK. Configure the same public environment variables as the web app. Run `npm run app:sync` to open Android Studio or `npm run android:debug` on Windows for a test APK. On macOS or Linux run `npm run android:sync`, then `cd android && bash gradlew :app:assembleDebug`. The debug APK is under `android/app/build/outputs/apk/debug/`. Use a separate private release key for store distribution.
+
+Android Google sign-in opens the system browser for secure account selection, then returns to CineSwipe using the registered app callback. The app exchanges the authorization code locally using PKCE. Add the exact Android callback to the Supabase Auth redirect allow list; the Google OAuth provider callback remains the Supabase HTTPS callback. GitHub Actions produces a debug APK artifact for testing; it does not include production environment settings or the release signing key. Test an installed APK on a real Android device before publishing.
 
 For the web app, visit the HTTPS site and choose **Install app** or **Add to Home Screen** in a supported browser.
 
