@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/useAuth';
 import { useVibe } from '../contexts/useVibe';
 import SwipeDeck from '../components/SwipeDeck';
 import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers, Sparkles } from 'lucide-react';
+import { taste, votesFor } from '../services/taste';
 import './Feed.css';
 import VibeCheck from '../components/VibeCheck';
 
@@ -23,6 +24,12 @@ export default function Feed() {
 
 function MovieFeed({currentVibe, userId, filters, setFilters}) {
   const navigate = useNavigate();
+  const enabled = useRef(null);
+  const [syncError,setSyncError] = useState(false);
+  useEffect(()=>{
+    if (!userId) return;
+    enabled.current = taste(userId,'list').then(data=>data.enabled).catch(()=>null);
+  },[userId]);
   const storageKey = 'cine.preferences.' + (userId || 'guest');
   const [history, setHistory] = useState(() => readSetting(storageKey, []));
   const preferences = useRef(history);
@@ -64,6 +71,11 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
 
   const handleSwipe = useCallback((movie, direction) => {
     const entry = { movie, history };
+    if (userId) {
+      entry.vote = votesFor(userId).vote(enabled.current, movie.id, direction);
+      entry.vote.saved.catch(()=>setSyncError(true));
+      enabled.current?.then(value=>{if(value===null) setSyncError(true);});
+    }
     const updated = [...history.slice(-99), {genres:movie.genre_ids || [], direction}];
     track(direction === 1 ? 'like' : 'skip');
     setHistory(updated);
@@ -88,6 +100,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
     setHeroMovies(prev => [last.movie, ...prev]);
     setHistory(last.history);
     setSaveStatus(null);
+    last.vote?.undo().catch(()=>setSyncError(true));
     if (!last.write) return;
     const {data} = await last.write;
     if (data?.[0]?.id) {
@@ -100,6 +113,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
     <main className="swipe-home relative isolate mx-auto grid max-w-[1800px] min-h-[100dvh] pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:heroMovies[0]?.backdrop_path ? 'url(https://image.tmdb.org/t/p/w300'+heroMovies[0].backdrop_path+')' : 'none'}} />
       {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);}} />}
+      {syncError && <button className="fixed z-50 top-16 left-4 cine-pill" onClick={()=>setSyncError(false)}>Match sync unavailable · Dismiss</button>}
       {saveStatus && (
         <div role="status" className="pointer-events-none fixed top-32 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-5 py-2 rounded-full bg-surface-container-high font-bold text-sm shadow-lg">
           {saveStatus.message}
@@ -112,7 +126,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
             <div className="flex gap-2">
               <button className="cine-tool" aria-label="Undo last swipe" title="Undo last swipe" disabled={!last} onClick={undo}><span className="material-symbols-outlined">undo</span><span className="hidden sm:inline">Undo</span></button>
               <button className="cine-tool" aria-label="Filter movies" title="Filter movies" onClick={()=>setEditing(true)}><span className="material-symbols-outlined">filter_list</span><span className="hidden sm:inline">Filters</span>{Object.values(filters).filter(Boolean).length || ''}</button>
-              <button className="cine-tool text-primary" aria-label="Movie Match" title="Movie Match" onClick={()=>navigate('/match')}><span className="material-symbols-outlined">group</span><span className="hidden sm:inline">Match</span></button>
+              <button className="cine-tool text-primary" aria-label="Movie Match" title="Movie Match" onClick={()=>navigate('/match')}><span className="material-symbols-outlined">group</span><span className="inline">Match</span></button>
             </div>
             <VibeCheck />
           </div>

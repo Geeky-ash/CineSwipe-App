@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { result, useCommunity, explain } from '../lib/community';
 import { matchId, mutual, pendingFilms } from '../lib/match';
 import { track } from '../lib/metrics';
+import TasteMatches from '../components/TasteMatches';
 import SwipeDeck from '../components/SwipeDeck';
 import { Notice, Share } from '../components/CommunityUI';
 
@@ -146,6 +147,8 @@ export default function Match() {
     {id ? !matchId(id) ? <p>Invalid invitation</p> : uid ? <Invite key={id+uid} uid={uid} id={id}/> :
       <Link className="cine-pill my-6" to={'/login?match='+id}>Sign in to join</Link>
       : films ? <LocalRound films={films} reset={()=>setFilms(null)}/> :
+      <>
+      <TasteMatches key={uid || 'guest'} uid={uid}/>
       <div className="cine-panel mt-6">
         <h2 className="text-2xl font-bold">Two people. One shortlist.</h2>
         <p className="text-on-surface-variant my-5">Swipe through the same ten films independently. Only movies you both like appear on the shortlist. Your watchlists stay unchanged.</p>
@@ -155,6 +158,6 @@ export default function Match() {
         </div>
         {busy && <p role="status">Preparing the deck…</p>}
         {error && <p role="alert" className="text-primary mt-4">{error}</p>}
-      </div>}
+      </div></>}
   </main>;
 }
