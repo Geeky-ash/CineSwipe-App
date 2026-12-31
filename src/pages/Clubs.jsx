@@ -60,7 +60,7 @@ function PublicProfile({handle,uid}) {
   return <>
     <Notice query={query}/>
     {person && <>
-      <h1 className="text-4xl font-bold break-words">@{person.handle}</h1>
+      <h1 className="community-title break-words">@{person.handle}</h1>
       <p className="mt-2 mb-5 break-words">{person.bio}</p>
       <div className="flex gap-3 flex-wrap">
         <Share path={'/u/'+handle}/>
@@ -79,16 +79,16 @@ export default function Community() {
   const {handle}=useParams();
   const [params]=useSearchParams();
   const tab=['people','following'].includes(params.get('tab'))?params.get('tab'):'clubs';
-  return <main className="max-w-5xl mx-auto px-4 py-10" key={uid||'guest'}>
+  return <main className="community-page max-w-5xl mx-auto" key={uid||'guest'}>
     {handle ? <PublicProfile key={handle} handle={handle} uid={uid}/> : <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-black">Film clubs</h1><Link className="cine-pill primary" to="/match">Movie Match ↗</Link>
+      <div className="community-heading">
+        <h1 className="community-title">Film clubs</h1><Link className="community-match cine-pill" to="/match">Movie Match ↗</Link>
       </div>
-      <nav aria-label="Community" className="flex gap-2 my-6 flex-wrap">
-        {['clubs','people','following'].map(t=><Link aria-current={t===tab?'page':undefined} key={t} to={'/clubs?tab='+t} className={'cine-pill capitalize '+((tab||'clubs')===t?'primary':'')}>{t}</Link>)}
+      <nav aria-label="Community" className="community-tabs">
+        {['clubs','people','following'].map(t=><Link aria-current={t===tab?'page':undefined} key={t} to={'/clubs?tab='+t} className='community-tab capitalize'>{t}</Link>)}
       </nav>
       {tab==='people'?<People uid={uid}/>:tab==='following'?(uid?<Following uid={uid}/>:<Link className="text-primary" to="/login">Sign in to follow friends</Link>):<ClubDirectory uid={uid}/>}
-      <details className="mt-10 text-sm"><summary className="cursor-pointer">Preferences</summary><Preferences/></details>
+      <details className="community-preferences text-sm"><summary className="cursor-pointer">Preferences</summary><Preferences/></details>
     </>}
   </main>;
 }

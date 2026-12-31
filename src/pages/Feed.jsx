@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/useAuth';
 import { useVibe } from '../contexts/useVibe';
 import SwipeDeck from '../components/SwipeDeck';
-import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers, Sparkles } from 'lucide-react';
+import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers } from 'lucide-react';
 import { taste, votesFor } from '../services/taste';
 import './Feed.css';
 import VibeCheck from '../components/VibeCheck';
@@ -41,7 +41,6 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
   const [saveStatus, setSaveStatus] = useState(null);
   const [revision, setRevision] = useState(0);
   const seen = useRef(new Set());
-  const glowColor = currentVibe?.color || '#ff8aa9';
   const more = heroMovies.length < 6 && page > 0 && !loadError;
   const loading = more && heroMovies.length === 0;
 
@@ -110,7 +109,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
   }
 
   return (
-    <main className="swipe-home relative isolate mx-auto grid max-w-[1800px] min-h-[100dvh] pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <main className="swipe-home relative isolate mx-auto grid max-w-[1800px]">
       <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:heroMovies[0]?.backdrop_path ? 'url(https://image.tmdb.org/t/p/w300'+heroMovies[0].backdrop_path+')' : 'none'}} />
       {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);}} />}
       {syncError && <button className="fixed z-50 top-16 left-4 cine-pill" onClick={()=>setSyncError(false)}>Match sync unavailable · Dismiss</button>}
@@ -119,21 +118,18 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
           {saveStatus.message}
         </div>
       )}
-      <section aria-label="Swipe movies" className="relative flex items-center justify-center overflow-hidden px-4 sm:px-8 lg:px-10 pb-5 lg:pb-6">
-        <div className="w-full max-w-lg lg:max-w-5xl">
-          <div className="swipe-tools flex items-center justify-between gap-2 h-14 lg:h-[72px]">
-            <h1><Sparkles size={21} />For you</h1>
-            <div className="flex gap-2">
-              <button className="cine-tool" aria-label="Undo last swipe" title="Undo last swipe" disabled={!last} onClick={undo}><span className="material-symbols-outlined">undo</span><span className="hidden sm:inline">Undo</span></button>
-              <button className="cine-tool" aria-label="Filter movies" title="Filter movies" onClick={()=>setEditing(true)}><span className="material-symbols-outlined">filter_list</span><span className="hidden sm:inline">Filters</span>{Object.values(filters).filter(Boolean).length || ''}</button>
-              <button className="cine-tool text-primary" aria-label="Movie Match" title="Movie Match" onClick={()=>navigate('/match')}><span className="material-symbols-outlined">group</span><span className="inline">Match</span></button>
+      <section aria-label="Swipe movies" className="swipe-main">
+        <div className="swipe-main-inner">
+          <div className="swipe-tools">
+            <h1>For you</h1>
+            <div className="swipe-toolbar-actions">
+              <button className="swipe-tool-icon" aria-label="Undo last swipe" title="Undo last swipe" disabled={!last} onClick={undo}><span className="material-symbols-outlined" aria-hidden="true">undo</span></button>
+              <button className="swipe-tool-icon" aria-label="Filter movies" title="Filter movies" onClick={()=>setEditing(true)}><span className="material-symbols-outlined" aria-hidden="true">filter_list</span>{Object.values(filters).filter(Boolean).length > 0 && <span className="swipe-filter-count">{Object.values(filters).filter(Boolean).length}</span>}</button>
+              <button className="swipe-tool-match" aria-label="Movie Match" onClick={()=>navigate('/match')}>Match</button>
+              <VibeCheck />
             </div>
-            <VibeCheck />
           </div>
-          <div
-            className="swipe-stage relative isolate rounded-[28px]"
-            style={{ boxShadow: `0 18px 70px -18px ${glowColor}42` }}
-          >
+          <div className="swipe-stage relative isolate">
             {loading ? <div role="status" aria-label="Loading movies" className="cine-skeleton h-full rounded-[28px]" /> : (
               <>
                 <SwipeDeck key={revision} movies={heroMovies} onSwipe={handleSwipe} />
