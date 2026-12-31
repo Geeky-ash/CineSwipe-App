@@ -1,5 +1,5 @@
 import { MovieTools } from '../components/MovieTools';
-import { Reviews } from '../components/Reviews';
+import { AudienceScore, Reviews } from '../components/Reviews';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchMovieDetails } from '../services/tmdb';
@@ -316,11 +316,8 @@ export default function MovieDetails() {
               </p>
             )}
 
+            <AudienceScore movie={movie}/>
             <div className="flex flex-wrap gap-2 mb-6">
-              <span className="px-2 py-1 bg-surface-container-high rounded-md text-xs font-bold text-on-surface flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px] text-tertiary filled">star</span>
-                {movie.vote_average?.toFixed(1)}
-              </span>
               <span className="px-2 py-1 bg-surface-container-high rounded-md text-xs font-semibold text-on-surface-variant">
                 {movie.runtime} min
               </span>

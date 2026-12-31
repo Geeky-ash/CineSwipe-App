@@ -28,7 +28,7 @@ Browse as a guest or sign in with Google or email to keep a personal watchlist a
 | Movie details | Check subscription, free, rental and purchase options for your region. Availability comes from JustWatch via TMDB and may change. |
 | Movie Match | Pass one phone between two players or privately share an invitation. Both players see their mutual likes. |
 | Profile | Publish a handle and individual picks. Your saved movies and actors stay private. |
-| Clubs | Join a discussion, follow a friend, browse their recommendations or post a star rating and review. |
+| Clubs | Join a discussion, follow a friend, browse their recommendations or post a 1-10 rating and review. |
 
 The deck uses the last 100 choices stored in this browser for each account or guest. It loads the next page as the deck runs low. The installed web app caches the interface and up to 75 recent images for seven days. Discovery, accounts and community features require a connection.
 
@@ -115,6 +115,12 @@ CineSwipe uses React, React Router, Vite, Tailwind CSS and Framer Motion. TMDB s
 [SwipeDeck.jsx](src/components/SwipeDeck.jsx) keeps the current card and the next two films ready. During a drag, motion values update the card position, tilt and labels without re-rendering the feed. At release, [swipe.js](src/lib/swipe.js) checks horizontal distance and velocity. A short, fast flick counts, while a mostly vertical gesture leaves the card in place.
 
 [Feed.jsx](src/pages/Feed.jsx) advances the deck immediately and sends watchlist saves in the background. [Gesture tests](tests/swipe.test.js) cover both directions, short flicks, reversals and vertical movement.
+
+### Movie ratings
+
+Run [the movie score migration](supabase/migrations/202612310001_movie_scores.sql) after the community migration. Each account has one rating per movie. The CineSwipe mean includes all published scores, including ratings without text. Existing five-star votes count at twice their original value. TMDB audience scores and vote counts are shown separately.
+
+[The critic index](src/lib/ratings.js) pairs an exact IMDb title ID with a byline, original article and short editorial summary. Verify these against the original publication before adding a review. Other titles link to external reviews or a title search. No critic score is inferred from review text.
 
 ### Film clubs
 

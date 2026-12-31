@@ -1,3 +1,4 @@
+import { memberScore } from '../lib/ratings';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -24,7 +25,7 @@ export function Picks({items}) {
     <article className="cine-panel" key={item.author+'-'+item.movie_id}>
       {item.cine_people && <Link to={'/u/'+item.cine_people.handle} className="text-primary text-xs">@{item.cine_people.handle}</Link>}
       <Link className="block font-headline font-bold text-lg hover:text-primary" to={'/movie/'+item.movie_id}>{item.title} ↗</Link>
-      {item.rating && <p className="text-primary">★ {item.rating}/5</p>}
+      {item.rating && <p className="text-primary">★ {memberScore(item)}/10</p>}
       {item.body && <p className="break-words mt-2">{item.body}</p>}
     </article>)}</div>;
 }

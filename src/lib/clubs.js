@@ -4,6 +4,8 @@ export function returnPath(search) {
   const params = new URLSearchParams(search);
   const room = params.get('match');
   if (matchId(room)) return '/match/' + room;
+  const movie = params.get('movie');
+  if (/^[1-9]\d{0,9}$/.test(movie)) return '/movie/' + movie;
   const club = params.get('club');
   if (club === 'all') return '/clubs';
   return matchId(club) ? '/clubs?club=' + club : '/';
