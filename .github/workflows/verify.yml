@@ -59,3 +59,78 @@ jobs:
           name: cineswipe-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cineswipe-android-debug
+          path: apk
+      - name: Inspect APK signature and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose --print-certs apk/app-debug.apk
+          "$tools/aapt" dump badging apk/app-debug.apk > apk/badging.txt
+          grep -F "package: name='com.webdose.cineswipe'" apk/badging.txt
+          "$tools/aapt" dump xmltree apk/app-debug.apk AndroidManifest.xml > apk/manifest.txt
+          grep -F 'com.webdose.cineswipe' apk/manifest.txt
+          grep -F '/callback' apk/manifest.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages --defined-only apk/app-debug.apk > apk/dex.txt
+          grep -F 'NativeAuthPlugin' apk/dex.txt
+      - name: Detect emulator acceleration on the disposable runner
+        run: |
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            echo "KVM device available"
+          else
+            echo "KVM unavailable; use software emulation"
+          fi
+      # Immutable pin of the verified v2.38.0 release.
+      - name: Install and exercise the Android APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          cores: 4
+          ram-size: 2048M
+          disable-linux-hw-accel: auto
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            set -euo pipefail
+            adb install -r apk/app-debug.apk
+            adb shell pm path com.webdose.cineswipe
+            adb logcat -c
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.webdose.cineswipe/.MainActivity | tee apk/launch.txt
+            grep -F 'Status: ok' apk/launch.txt
+            sleep 4
+            adb shell pidof com.webdose.cineswipe
+            adb shell input keyevent KEYCODE_HOME
+            adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'com.webdose.cineswipe://auth/callback?error=access_denied' | tee apk/warm-callback.txt
+            grep -F 'Status: ok' apk/warm-callback.txt
+            grep -F 'com.webdose.cineswipe/.MainActivity' apk/warm-callback.txt
+            adb shell am force-stop com.webdose.cineswipe
+            adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'com.webdose.cineswipe://auth/callback?error=access_denied' | tee apk/cold-callback.txt
+            grep -F 'Status: ok' apk/cold-callback.txt
+            grep -F 'com.webdose.cineswipe/.MainActivity' apk/cold-callback.txt
+            sleep 4
+            adb shell pidof com.webdose.cineswipe
+            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'com.webdose.cineswipe://auth/wrong' | tee apk/wrong-path.txt
+            if grep -F 'com.webdose.cineswipe/.MainActivity' apk/wrong-path.txt; then exit 1; fi
+            adb logcat -b crash -d > apk/crash.txt
+            if grep -F 'Process: com.webdose.cineswipe' apk/crash.txt; then exit 1; fi
+            echo 'PASS: APK installed, launched and handled warm and cold Android OAuth callback intents; wrong path rejected; no app crash.'
+      - name: Preserve smoke-test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke-diagnostics
+          path: apk/*.txt
+          if-no-files-found: warn
