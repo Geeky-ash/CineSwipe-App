@@ -64,3 +64,17 @@ export function providerGroups(data, region) {
       Number.isInteger(s?.provider_id) && typeof s.provider_name==='string' && s.provider_name.trim())}))
     .filter(group => group.services.length);
 }
+
+export const countries = { IN:'India', US:'USA', GB:'UK', CA:'Canada', AU:'Australia', DE:'Germany',
+  FR:'France', JP:'Japan', AE:'UAE', BR:'Brazil', SG:'Singapore', NZ:'New Zealand' };
+
+export function streamingShelves(services, region) {
+  const order = [8, 2336, 119, 9, 283, 237, 232, 337, 350, 11, 1899, 15];
+  return order.map(id => services.find(s => s.provider_id === id))
+    .filter(Boolean).slice(0, 6).map(service => ({
+      title: 'On ' + service.provider_name,
+      logo: service.logo_path,
+      params: { watch_region: region, with_watch_providers: service.provider_id,
+        with_watch_monetization_types: 'flatrate', sort_by: 'popularity.desc', include_adult: false },
+    }));
+}

@@ -22,12 +22,12 @@ export async function fetchMovieTrailer(movieId) {
 }
 
 // Fix #3: Search TMDB directly — never touches the Supabase database
-export async function searchMovies(query) {
+export async function searchMovies(query, signal) {
   if (!query || query.trim().length < 2) return [];
   const encoded = encodeURIComponent(query.trim());
   // Use /search/multi to match both movies and actors/people
-  const res = await fetch(`${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encoded}&include_adult=false`);
-  if (!res.ok) return [];
+  const res = await fetch(`${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encoded}&include_adult=false`, { signal });
+  if (!res.ok) throw Error('Movie search failed');
   const data = await res.json();
   if (!data.results) return [];
 

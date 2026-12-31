@@ -17,3 +17,9 @@ export function discoverPage(filters, mood, page, signal) {
 export function watchProviders(id, signal) {
   return get('movie/' + Number(id) + '/watch/providers', {}, signal);
 }
+
+export async function catalogueList(path, params, signal) {
+  const data = await get(path, params, signal);
+  if (!Array.isArray(data.results)) throw Error('Missing catalogue results');
+  return data.results;
+}

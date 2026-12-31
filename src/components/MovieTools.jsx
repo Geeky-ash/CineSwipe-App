@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { defaults, providerGroups, readSetting, remember } from '../lib/discovery';
+import { countries, defaults, providerGroups, readSetting, remember } from '../lib/discovery';
 import { GENRE_MAP, fetchMovieTrailer } from '../services/tmdb';
 import { watchProviders } from '../services/catalogue';
 import { loadTitleIds, watchLink } from '../lib/watchLinks';
@@ -91,7 +91,7 @@ export function MovieTools({ movie }) {
     <div className="flex flex-wrap items-center gap-3">
       <h2 className="mr-auto text-xl font-bold">Where to watch</h2>
       <select aria-label="Streaming country" value={region} className="cine-pill" onChange={e=>{setRegion(e.target.value);remember('cine.region',e.target.value);}}>
-        {Object.entries({IN:'India',US:'USA',GB:'UK',CA:'Canada',AU:'Australia',DE:'Germany',FR:'France',JP:'Japan',AE:'UAE',BR:'Brazil',SG:'Singapore',NZ:'New Zealand'}).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        {Object.entries(countries).map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select>
       <button className="cine-pill primary" onClick={()=>setPlay(true)}>▶ Trailer</button>
     </div>
