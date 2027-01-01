@@ -22,7 +22,8 @@ export default function BottomNav() {
           const active =
             tab.path === '/'
               ? location.pathname === '/'
-              : location.pathname.startsWith(tab.path);
+              : location.pathname.startsWith(tab.path) || (tab.path==='/discover'&&location.pathname==='/play') ||
+                (tab.path==='/clubs'&&/^\/(match|night)(\/|$)/.test(location.pathname));
 
           return (
             <button

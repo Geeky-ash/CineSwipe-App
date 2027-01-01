@@ -26,6 +26,10 @@ export function AuthProvider({ children }) {
   };
 
   const signOut = () => {
+    if(session?.user) {
+      localStorage.removeItem('offline.'+session.user.id);
+      localStorage.removeItem('cache.'+session.user.id);
+    }
     if (!supabase) return Promise.resolve();
     return supabase.auth.signOut();
   };

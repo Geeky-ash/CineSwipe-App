@@ -60,7 +60,7 @@ function OnlineRound({room,uid,films}) {
       result(supabase.rpc('cine_matches',{invite:room.id})),
     ]);
     return {joined:!!details.guest,votes:Object.fromEntries(votes.map(v=>[v.film,v.liked])),matches};
-  },[room.id,uid]),6500);
+  },[room.id,uid]),3000);
   const queue = pendingFilms(films,{...query.data?.votes,...local});
   async function vote(film, liked) {
     setPending(n=>n+1);
@@ -84,6 +84,7 @@ function OnlineRound({room,uid,films}) {
       {failed.length>0 && <button disabled={!!pending} className="cine-pill" onClick={()=>failed.forEach(id=>vote(id,local[id]))}>Retry {failed.length} unsaved votes</button>}
       {queue.length ? <Round queue={queue} label="Your round" onSwipe={(movie,direction)=>vote(movie.id,direction===1)}/> :
         <p className="mt-5">{pending || failed.length ? 'Waiting for your votes to save.' : 'Round complete. Mutual picks update automatically while this page is open.'}</p>}
+      {query.data.matches.length>0&&<p role="status" className="text-primary font-bold">You both liked {query.data.matches.length}!</p>}
       <Results films={films.filter(m=>query.data.matches.includes(m.id))}/>
       <button className="cine-pill my-6" disabled={!!pending} onClick={async()=>{
         if (window.confirm('End the room and remove votes for both players?')) {
@@ -148,9 +149,10 @@ export default function Match() {
       <Link className="cine-pill my-6" to={'/login?match='+id}>Sign in to join</Link>
       : films ? <LocalRound films={films} reset={()=>setFilms(null)}/> :
       <>
+      <Link className="cine-stage" to="/night"><span><small>GROUP MOVIE NIGHT</small><strong>Choose a film with friends</strong></span><b>Vote &rarr;</b></Link>
       <TasteMatches key={uid || 'guest'} uid={uid}/>
       <div className="cine-panel mt-6">
-        <h2 className="text-2xl font-bold">Two people. One shortlist.</h2>
+        <h2 className="text-2xl font-bold">Watch Together</h2>
         <p className="text-on-surface-variant my-5">Swipe through the same ten films independently. Only movies you both like appear on the shortlist. Your watchlists stay unchanged.</p>
         <div className="flex flex-wrap gap-3">
           <button className="cine-pill primary" disabled={busy} onClick={()=>start(false)}>Pass one phone</button>

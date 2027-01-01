@@ -10,6 +10,7 @@ import { useVibe } from '../contexts/useVibe';
 import SwipeDeck from '../components/SwipeDeck';
 import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers } from 'lucide-react';
 import { taste, votesFor } from '../services/taste';
+import { restoreDeck } from '../lib/tasteJournal';
 import './Feed.css';
 import VibeCheck from '../components/VibeCheck';
 
@@ -18,7 +19,8 @@ export default function Feed() {
   const { session } = useAuth();
   const { currentVibe, activeVibe } = useVibe();
   const userId = session?.user?.id;
-  const [filters, setFilters] = useState(defaults);
+  const [filters, setFilters] = useState(()=>readSetting('cine.filters',defaults));
+  useEffect(()=>remember('cine.filters',filters),[filters]);
   return <MovieFeed key={JSON.stringify([activeVibe,userId,filters])} {...{currentVibe,userId,filters,setFilters}} />;
 }
 
@@ -32,15 +34,21 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
   },[userId]);
   const storageKey = 'cine.preferences.' + (userId || 'guest');
   const [history, setHistory] = useState(() => readSetting(storageKey, []));
+  const filter=JSON.stringify([filters,currentVibe?.genreIds]);
+  const [resume]=useState(()=>restoreDeck(readSetting(storageKey+'.deck',null),filter,Date.now()));
+  const [ratings]=useState(()=>readSetting('journal.'+userId,[]));
   const preferences = useRef(history);
-  const [heroMovies, setHeroMovies] = useState([]);
-  const [page, setPage] = useState(1);
+  const [heroMovies, setHeroMovies] = useState(resume.movies);
+  const [page, setPage] = useState(resume.page);
   const [loadError, setLoadError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [last, setLast] = useState(null);
   const [saveStatus, setSaveStatus] = useState(null);
   const [revision, setRevision] = useState(0);
-  const seen = useRef(new Set());
+  const seen = useRef(new Set([...history,...ratings,...resume.movies].map(m=>m.id)));
+  useEffect(()=>{
+    remember(storageKey+'.deck',{filter,page,movies:heroMovies,until:Date.now()+86400000});
+  },[storageKey,filter,page,heroMovies]);
   const more = heroMovies.length < 6 && page > 0 && !loadError;
   const loading = more && heroMovies.length === 0;
 
@@ -49,7 +57,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
     const abort = new AbortController();
     discoverPage(filters, currentVibe?.genreIds, page, abort.signal).then(data => {
       if (abort.signal.aborted) return;
-      const next = rankMovies(newMovies(data.results, seen.current), preferences.current);
+      const next = rankMovies(newMovies(data.results, seen.current), [...preferences.current,...ratings]);
       setHeroMovies(prev => [...prev, ...next]);
       setPage(page < Math.min(data.total_pages, 500) ? page+1 : 0);
     }).catch(() => {
@@ -59,7 +67,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
       }
     });
     return () => abort.abort();
-  }, [more, page, filters, currentVibe]);
+  }, [more, page, filters, currentVibe, ratings]);
 
   useEffect(() => { preferences.current = history; remember(storageKey, history); }, [history, storageKey]);
   useEffect(() => {
@@ -75,10 +83,10 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
       entry.vote.saved.catch(()=>setSyncError(true));
       enabled.current?.then(value=>{if(value===null) setSyncError(true);});
     }
-    const updated = [...history.slice(-99), {genres:movie.genre_ids || [], direction}];
+    const updated = [...history.slice(-1999), {id:movie.id,title:movie.title,at:Date.now(),genres:movie.genre_ids || [], direction}];
     track(direction === 1 ? 'like' : 'skip');
     setHistory(updated);
-    setHeroMovies(prev => rankMovies(prev.filter(m=>m.id!==movie.id), updated));
+    setHeroMovies(prev => rankMovies(prev.filter(m=>m.id!==movie.id), [...updated,...ratings]));
     if (direction === 1 && userId) {
       const pending = {message:'Saving…', pending:true};
       setSaveStatus(pending);
@@ -90,7 +98,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
       });
     } else setSaveStatus(direction === 1 ? {message:'Taste updated. Sign in to save.'} : null);
     setLast(entry);
-  }, [history,userId]);
+  }, [history,userId,ratings]);
 
   async function undo() {
     if (!last) return;
@@ -111,7 +119,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
   return (
     <main className="swipe-home relative isolate mx-auto grid max-w-[1800px]">
       <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:heroMovies[0]?.backdrop_path ? 'url(https://image.tmdb.org/t/p/w300'+heroMovies[0].backdrop_path+')' : 'none'}} />
-      {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);}} />}
+      {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);seen.current=new Set(ratings.map(m=>m.id));setPage(1);setHeroMovies([]);}} />}
       {syncError && <button className="fixed z-50 top-16 left-4 cine-pill" onClick={()=>setSyncError(false)}>Match sync unavailable · Dismiss</button>}
       {saveStatus && (
         <div role="status" className="pointer-events-none fixed top-32 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-5 py-2 rounded-full bg-surface-container-high font-bold text-sm shadow-lg">

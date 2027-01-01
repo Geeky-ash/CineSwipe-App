@@ -18,9 +18,9 @@ export function discoverParams(filters, moods, page) {
 
 export function rankMovies(movies, history) {
   const weights = new Map();
-  for (const { genres, direction } of history) {
+  for (const { genres, direction, rating } of history) {
     for (const genre of genres) {
-      weights.set(genre, (weights.get(genre) || 0) + (direction > 0 ? 2 : -1));
+      weights.set(genre, (weights.get(genre) || 0) + (rating ? (rating - 5.5) * 0.8 : direction > 0 ? 2 : -1));
     }
   }
   function score(movie) {

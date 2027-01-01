@@ -1,14 +1,15 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react-swc'
+
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(async ({command,isPreview})=>({
+  oxc: { jsx: {runtime:'automatic'} },
   build: { rollupOptions: { output: { manualChunks(id) {
     if (id.includes('/node_modules/@supabase/')) return 'supabase'
     if (id.includes('/node_modules/framer-motion/')) return 'motion'
   } } } },
   plugins: [
-    react(),
+    command==='serve' && !isPreview && (await import('@vitejs/plugin-react-swc')).default(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['brand-mark.png', 'favicon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'],
@@ -27,4 +28,4 @@ export default defineConfig({
       }
     })
   ]
-})
+}))

@@ -8,6 +8,7 @@
     "test": "node --test",
     "check": "npm run lint && npm test && npm run build",
     "android:sync": "npm run build && cap sync android",
+    "android:release": "npm run android:sync && cd android && gradlew.bat :app:bundleRelease :app:assembleRelease",
     "android:debug": "npm run android:sync && cd android && gradlew.bat :app:assembleDebug",
     "build": "vite build",
     "lint": "eslint .",

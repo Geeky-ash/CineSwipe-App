@@ -22,8 +22,8 @@ export function Share({path}) {
 
 export function Picks({items}) {
   return <div className="grid sm:grid-cols-2 gap-3 mt-4">{items.map(item=>
-    <article className="cine-panel" key={item.author+'-'+item.movie_id}>
-      {item.cine_people && <Link to={'/u/'+item.cine_people.handle} className="text-primary text-xs">@{item.cine_people.handle}</Link>}
+    <article className="cine-panel" key={(item.kind||'pick')+item.author+'-'+item.movie_id}>
+      {item.kind && <small>{item.kind} &middot; </small>}{item.cine_people && <Link to={'/u/'+item.cine_people.handle} className="text-primary text-xs">@{item.cine_people.handle}</Link>}
       <Link className="block font-headline font-bold text-lg hover:text-primary" to={'/movie/'+item.movie_id}>{item.title} ↗</Link>
       {item.rating && <p className="text-primary">★ {memberScore(item)}/10</p>}
       {item.body && <p className="break-words mt-2">{item.body}</p>}

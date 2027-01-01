@@ -1,5 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Chat from './Chat';
 import { Heart, RefreshCw, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useCommunity, result } from '../lib/community';
@@ -15,7 +16,7 @@ const empty = {
 
 export default function TasteMatches({uid}) {
   return <section className="cine-panel my-6" style={{background:'radial-gradient(ellipse at top right,#442039,transparent 70%),#151316'}}>
-    <p className="text-primary flex items-center gap-2 uppercase tracking-widest text-xs font-bold"><Sparkles size={16}/>Taste matches</p>
+    <p className="text-primary flex items-center gap-2 uppercase tracking-widest text-xs font-bold"><Sparkles size={16}/>Movie Soulmates</p>
     <h2 className="font-bold text-2xl mt-2">Meet people who like the same films</h2>
     <p className="my-3 text-sm text-white/75">Right means like. Left means pass. We suggest people who share at least two likes and agree on 60% or more of at least three films you’ve both swiped.</p>
     {uid ? <People uid={uid}/> : <Link to="/login" className="cine-pill primary">Sign in to find people</Link>}
@@ -24,7 +25,7 @@ export default function TasteMatches({uid}) {
 
 function People({uid}) {
   const [seed,setSeed] = useState(false);
-  const [stage,setStage] = useState('suggested');
+  const [stage,setStage] = useState(()=>new URLSearchParams(location.search).get('tab')==='matched'?'matched':'suggested');
   const [leaving,setLeaving] = useState(false);
   const [request,setRequest] = useState(null);
   const query = useCommunity(useCallback(async()=>{
@@ -89,7 +90,8 @@ function People({uid}) {
           <div className="text-right text-tertiary"><strong className="text-2xl">{card.score}%</strong><p className="text-xs">agreement</p></div>
         </div>
         <p className="text-sm my-4">{card.shared} shared likes · {card.total} films compared</p>
-        {stage==='matched' && <p className="text-primary font-bold mb-3">It’s a match!</p>}
+        <p className="text-sm mb-3">Agreement counts films you both liked or both passed on.</p>
+        {stage==='matched' && <Chat person={card.id} refresh={refresh}/>}
         <div className="flex gap-2 flex-wrap">
           {stage==='suggested' ? <button className="cine-pill primary" disabled={busy} onClick={async()=>{
             const ok = await act('choose',{person:card.id,positive:true});

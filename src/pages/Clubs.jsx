@@ -32,11 +32,12 @@ function Following({uid}) {
   const query=useCommunity(useCallback(async()=>{
     const ids=(await result(supabase.from('cine_follows').select('target').eq('follower',uid))).map(f=>f.target);
     if (!ids.length) return {items:[],friends:[]};
-    const [items,friends]=await Promise.all([
+    const [items,reviews,friends]=await Promise.all([
       result(supabase.from('cine_picks').select('*,cine_people(handle)').in('author',ids).order('created_at',{ascending:false}).limit(60)),
+      result(supabase.from('cine_reviews').select('*,cine_people(handle)').in('author',ids).order('created_at',{ascending:false}).limit(60)),
       result(supabase.from('cine_people').select('handle').in('id',ids))
     ]);
-    return {items,friends};
+    return {items:[...items,...reviews.map(r=>({...r,kind:'Review'}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),friends};
   },[uid]));
   return <>
     <Notice query={query}/>

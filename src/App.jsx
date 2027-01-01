@@ -9,11 +9,14 @@ import { track } from './lib/metrics';
 import { returnPath } from './lib/clubs';
 import Login from './pages/Login';
 
+import Inbox from './components/Inbox';
 import TopNav from './components/TopNav';
 import BottomNav from './components/BottomNav';
 import StitchLoader from './components/StitchLoader';
 
 const Clubs = lazy(()=>import('./pages/Clubs'));
+const Play = lazy(()=>import('./pages/Play'));
+const Night = lazy(()=>import('./pages/Night'));
 const Match = lazy(()=>import('./pages/Match'));
 const MovieDetails = lazy(()=>import('./pages/MovieDetails'));
 const CineSnaps = lazy(() => import('./pages/CineSnaps'));
@@ -67,6 +70,8 @@ function AnimatedRoutes() {
         } />
         <Route path="/clubs" element={<PageWrapper><Clubs /></PageWrapper>} />
         <Route path="/u/:handle" element={<PageWrapper><Clubs /></PageWrapper>} />
+        <Route path="/play" element={<PageWrapper><Play /></PageWrapper>} />
+        <Route path="/night/:id?" element={<PageWrapper><Night /></PageWrapper>} />
         <Route path="/match/:id?" element={<PageWrapper><Match /></PageWrapper>} />
         <Route path="/movie/:id" element={<PageWrapper><MovieDetails /></PageWrapper>} />
         <Route path="/profile" element={
@@ -93,7 +98,7 @@ function MainLayout() {
 
   return (
     <div className="app-shell w-full min-h-[100dvh] bg-surface-container-lowest text-on-surface">
-      {!isLogin && <TopNav />}
+      {!isLogin && <><TopNav /><Inbox /></>}
       <div className={isLogin ? 'app-auth' : immersive ? 'app-immersive' : 'app-route'}>
         <AnimatedRoutes />
       </div>

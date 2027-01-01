@@ -412,7 +412,7 @@
 /* Shared viewport geometry. Safe-area padding is applied once by the shell. */
 :root {
   --app-header-height: calc(56px + env(safe-area-inset-top, 0px));
-  --app-bottom-height: calc(58px + env(safe-area-inset-bottom, 0px));
+  --app-bottom-height: calc(54px + env(safe-area-inset-bottom, 0px));
   --app-content-height: calc(100dvh - var(--app-header-height) - var(--app-bottom-height));
 }
 .app-route { padding-top: var(--app-header-height); padding-bottom: var(--app-bottom-height); }
@@ -428,7 +428,7 @@
 .app-mobile-header > div:first-child > span { font-size: 17px; }
 .app-mobile-header button { min-height: 40px; min-width: 40px; }
 .app-bottom-nav { background: #0c0b0df5; border-top: 1px solid #ffffff15; padding-bottom: env(safe-area-inset-bottom, 0px); }
-.app-bottom-inner { height: 57px; padding-inline: 4px; }
+.app-bottom-inner { height: 53px; padding-inline: 4px; }
 .app-tab { min-height: 44px; color: var(--color-on-surface-variant); }
 .app-tab[aria-current="page"]::before { content: ""; position:absolute; top:0; width:20px; height:2px; border-radius:2px; background:var(--color-primary); }
 @media (min-width:1024px) {

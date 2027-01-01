@@ -161,7 +161,8 @@ export default function Discover() {
           <ChevronDown size={15} />
         </label>
       </header>
-      <div className="d-genres" role="group" aria-label="Genres and styles">
+      <Link className="cine-stage" to="/play"><span><small>AFTER HOURS</small><strong>Blind pick, roulette &amp; daily clues</strong></span><b>Play &rarr;</b></Link>
+      <div className="d-genres"  role="group" aria-label="Genres and styles">
         {Object.keys(genres).map(name => <button key={name} className={genre === name && term.length < 2 ? 'cine-pill primary' : 'cine-pill'} aria-pressed={genre === name && term.length < 2}
           onClick={() => { setGenre(name); setQuery(''); }}>{name}</button>)}
       </div>

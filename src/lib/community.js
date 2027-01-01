@@ -9,6 +9,9 @@ export async function result(query) {
 }
 
 export function explain(error) {
+  if(error.message==='expired')return 'This room is closed or unavailable.';
+  if(error.message==='limit')return 'Limit reached. Try again later.';
+  if(error.message==='mutual')return 'Chat requires an active mutual match.';
   if (error.message === 'post_limit') return 'You posted eight times this minute. Try again in a minute.';
   if (error.message === 'club_limit') return 'You can create up to ten clubs.';
   if (error.code === '23514') return 'Check the length and remove blank fields.';

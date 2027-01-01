@@ -87,3 +87,4 @@ do $$ begin
   assert not has_table_privilege('anon','public.cine_posts','select');
 end $$;
 rollback;
+\ir social.sql

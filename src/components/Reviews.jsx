@@ -1,3 +1,4 @@
+import { journal } from '../lib/tasteJournal';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
@@ -41,7 +42,9 @@ function ReviewEditor({query,movie,uid,person,mine}) {
     event.preventDefault();
     if (!rating) return;
     const data = {author:uid, movie_id:movie.id, title:movie.title, ...ratingFields(rating), body:body.trim()};
-    setSaved(await query.run(()=>result(supabase.from('cine_reviews').upsert(data,{onConflict:'author,movie_id'}).select('author').single())));
+    const ok=await query.run(()=>result(supabase.from('cine_reviews').upsert(data,{onConflict:'author,movie_id'}).select('author').single()));
+    if(ok) journal(uid,movie,rating);
+    setSaved(ok);
   }
   return <form onSubmit={publish} className="grid gap-4 mt-5" onChange={()=>setSaved(false)}>
     <fieldset disabled={query.busy}>
@@ -63,7 +66,7 @@ function ReviewEditor({query,movie,uid,person,mine}) {
       {mine && <button type="button" className="cine-pill" disabled={query.busy} onClick={async()=>{
         if (!window.confirm('Remove your rating and review?')) return;
         if (await query.run(()=>result(supabase.from('cine_reviews').delete().eq('author',uid).eq('movie_id',movie.id).select('author').single()))) {
-          setRating(null); setBody(''); setSaved(false);
+          journal(uid,movie,null); setRating(null); setBody(''); setSaved(false);
         }
       }}>Remove</button>}
       <small className="ml-auto">{body.length}/1200</small>

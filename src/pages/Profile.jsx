@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bookmark, Download, Drama, Film, Grid2X2, List, LockKeyhole,
   Pencil, Search, Settings, Share2, Shuffle, Star, Trash2, Users, X } from 'lucide-react';
+import Passport from '../components/Passport';
 import { Publishing } from '../components/Publishing';
 import ProfileSettings from '../components/ProfileSettings';
 import { Notice } from '../components/CommunityUI';
@@ -20,13 +21,20 @@ const tabs = { movies:'Watchlist', actors:'Actors', reviews:'Ratings', sharing:'
 function useRows(table, field, id) {
   return useCommunity(useCallback(async () => {
     const rows = [];
+    if(table==='Watchlist'&&!navigator.onLine){
+      const cached=readSetting('offline.'+id,null);
+      if(cached) return cached;
+    }
     const key = table === 'SavedActors' ? 'actor_id' : 'movie_id';
     // Fetch every page so the counts and export also work for large libraries.
     while (true) {
       const batch = await result(supabase.from(table).select('*').eq(field,id)
         .order('created_at',{ascending:false}).order(key).range(rows.length, rows.length + 499));
       rows.push(...batch);
-      if (batch.length < 500) return rows;
+      if (batch.length < 500) {
+        if(table==='Watchlist'&&readSetting('cache.'+id,false))remember('offline.'+id,rows);
+        return rows;
+      }
     }
   }, [table,field,id]));
 }
@@ -144,6 +152,7 @@ function Library({session,signOut}) {
       </div>
     </header>
 
+    <Passport uid={user.id} movies={movies.data} />
     <div className="library-layout">
       <div className="min-w-0">
         <nav className="library-tabs" aria-label="Profile sections">
@@ -185,7 +194,7 @@ function Library({session,signOut}) {
               return <article key={tab+'-'+(row.movie_id || row.actor_id)}>
                 {tab==='actors'?<button className="library-item" onClick={()=>setActor(row)}>{content}</button>:
                   <Link className="library-item" to={'/movie/'+row.movie_id}>{content}</Link>}
-                <button className="library-remove" aria-label={'Remove '+label} onClick={()=>{setFailure('');setRemove(row);}}><Trash2 size={16}/></button>
+                <button className="library-remove" disabled={!navigator.onLine} aria-label={'Remove '+label} onClick={()=>{setFailure('');setRemove(row);}}><Trash2 size={16}/></button>
               </article>;
             })}</div>}
         </>}

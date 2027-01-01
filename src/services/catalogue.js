@@ -14,6 +14,10 @@ export function discoverPage(filters, mood, page, signal) {
   return get('discover/movie', discoverParams(filters, mood, page), signal);
 }
 
+export function filmInfo(id,signal) {
+  return get('movie/'+Number(id),{},signal);
+}
+
 export function watchProviders(id, signal) {
   return get('movie/' + Number(id) + '/watch/providers', {}, signal);
 }

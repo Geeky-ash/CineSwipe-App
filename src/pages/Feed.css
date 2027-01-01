@@ -4,7 +4,7 @@
   min-height:var(--app-content-height);
   background:var(--color-surface-lowest);
 }
-.swipe-home .cine-ambient { opacity:.07; mask-image:linear-gradient(105deg,black,transparent 80%); }
+.swipe-home .cine-ambient { opacity:.19; mask-image:linear-gradient(105deg,black,transparent 80%); }
 .swipe-main { display:flex; justify-content:center; padding:0 12px 14px; min-width:0; overflow:hidden; }
 .swipe-main-inner { width:100%; max-width:480px; }
 .swipe-tools { min-height:50px; display:flex; align-items:center; justify-content:space-between; gap:8px; }

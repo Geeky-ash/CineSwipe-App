@@ -2,6 +2,7 @@ import { matchId } from './match.js';
 
 export function returnPath(search) {
   const params = new URLSearchParams(search);
+  if(matchId(params.get('night'))) return '/night/'+params.get('night');
   const room = params.get('match');
   if (matchId(room)) return '/match/' + room;
   const movie = params.get('movie');

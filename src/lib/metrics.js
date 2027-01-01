@@ -13,4 +13,8 @@ export function monitor() {
   window.addEventListener('error', report);
   window.addEventListener('unhandledrejection', report);
   track('visit');
+  window.addEventListener('load',()=>{
+    const nav=performance.getEntriesByType('navigation')[0];
+    if(nav) track(performance.now()-nav.startTime>3000?'slow_start':'fast_start');
+  },{once:true});
 }

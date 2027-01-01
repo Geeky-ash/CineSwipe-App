@@ -61,7 +61,7 @@ export function Trailer({ movie, close }) {
     return () => { active = false; };
   }, [movie.id]);
   return <Sheet title={movie.title} close={close}>
-    {video ? <iframe className="aspect-video w-full rounded-xl" src={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1'} title={movie.title + ' trailer'} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+    {video ? <iframe className="aspect-video w-full rounded-xl" src={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&mute=1'} title={movie.title + ' trailer'} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
       : <p role="status">{video === undefined ? 'Finding the trailer…' : 'No trailer available right now.'}</p>}
     {video && <a className="inline-block mt-4 text-primary" target="_blank" rel="noreferrer" href={'https://youtu.be/'+video}>Open on YouTube ↗</a>}
   </Sheet>;

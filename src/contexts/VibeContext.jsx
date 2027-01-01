@@ -1,5 +1,6 @@
 import { VibeContext } from './useVibe';
-import { useState, useCallback } from 'react';
+import {readSetting,remember} from '../lib/discovery';
+import { useState, useCallback, useEffect } from 'react';
 
 /**
  * Vibe definitions — each mood maps to TMDB genre IDs and a visual theme.
@@ -49,7 +50,8 @@ const VIBE_PRESETS = {
 };
 
 export function VibeProvider({ children }) {
-  const [activeVibe, setActiveVibe] = useState(null); // key from VIBE_PRESETS or null
+  const [activeVibe, setActiveVibe] = useState(()=>readSetting("cine.mood",null));
+  useEffect(()=>remember("cine.mood",activeVibe),[activeVibe]); // key from VIBE_PRESETS or null
 
   const resetVibe = useCallback(() => setActiveVibe(null), []);
   const currentVibe = activeVibe ? VIBE_PRESETS[activeVibe] : null;
