@@ -31,3 +31,16 @@
 .auth-guest:hover { color:var(--color-primary); }
 @media (max-height:650px) { .auth-screen { padding-block: calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-bottom,0px)); } .auth-heading { margin-bottom:12px; gap:5px; } .auth-heading img { width:40px; height:40px; } .auth-card { padding:16px; } .auth-guest { margin-top:4px; } }
 @media (max-width:350px) { .auth-card { padding:15px; } .auth-screen { padding-inline:12px; } }
+
+.auth-back {
+  position:absolute; top:calc(10px + env(safe-area-inset-top,0px));
+  left:calc(12px + env(safe-area-inset-left,0px));
+  display:inline-flex; align-items:center; gap:7px; min-height:44px;
+  padding:0 14px; border:1px solid #ffffff24; border-radius:999px;
+  background:#161418cf; color:#fff; font-size:14px; font-weight:600;
+}
+.auth-back svg,.auth-back:hover { color:var(--color-primary); }
+.auth-back:focus-visible { outline:2px solid var(--color-primary); outline-offset:3px; }
+@media (max-width:600px) {
+  .auth-screen { padding-top:calc(62px + env(safe-area-inset-top,0px)); }
+}

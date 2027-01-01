@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import './Login.css';
 import { useAuth } from '../contexts/useAuth';
 import { fetchTrendingMovies } from '../services/tmdb';
@@ -12,6 +13,11 @@ export default function Login() {
   const navigate = useNavigate();
   const [search]=useSearchParams();
   const destination=returnPath(search);
+  function goBack() {
+    // A direct visit may have an external referrer. Only pop an in-app entry.
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(destination, { replace: true });
+  }
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -51,7 +57,7 @@ export default function Login() {
       if (mode === 'signin') {
         const { error } = await signInWithEmail(email, password);
         if (error) throw error;
-        navigate(destination);
+        navigate(destination, { replace: true });
       } else {
         const { error } = await signUpWithEmail(email, password);
         if (error) throw error;
@@ -86,6 +92,9 @@ export default function Login() {
   return (
     <main className="auth-screen" style={{ '--auth-art': bgImage ? `url(${bgImage})` : 'none' }}>
       <div className="auth-art" aria-hidden="true" />
+      <button type="button" className="auth-back" onClick={goBack}>
+        <ArrowLeft size={18} aria-hidden="true" /> Back
+      </button>
       <section className="auth-content" aria-labelledby="auth-title">
         <header className="auth-heading">
           <img src="/brand-mark.png" alt="CineSwipe" width="56" height="56" />
@@ -124,7 +133,7 @@ export default function Login() {
             </button>
           </form>
         </div>
-        <button type="button" onClick={() => navigate('/')} className="auth-guest">Continue as guest <span aria-hidden="true">→</span></button>
+        <button type="button" onClick={() => navigate('/', { replace: true })} className="auth-guest">Continue as guest <span aria-hidden="true">→</span></button>
       </section>
     </main>
   );
