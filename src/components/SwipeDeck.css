@@ -1,36 +1,68 @@
-
-.swipe-card { overflow:hidden; border:1px solid #ffffff1c; border-radius:18px; background:#141316; display:flex; flex-direction:column; box-shadow:0 8px 24px #0005; }
-.swipe-art { position:relative; min-height:0; flex:1; overflow:hidden; background:#0a090c; }
-.swipe-art picture,.swipe-art img { position:absolute; inset:0; width:100%; height:100%; }
-.swipe-art img { object-fit:contain; user-select:none; }
-.swipe-stamp { pointer-events:none; position:absolute; z-index:2; top:14px; padding:6px 12px; border:1px solid currentColor; border-radius:6px; background:#100d12eb; font-size:18px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
-.swipe-stamp-like { color:var(--color-primary); left:16px; }
-.swipe-stamp-pass { color:#fff; right:16px; }
-.swipe-caption { padding:14px 16px 15px; border-top:1px solid #ffffff12; background:#141316; flex:none; }
-.swipe-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; font-weight:600; color:#b7b1bb; min-width:0; }
-.swipe-meta > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.swipe-rating { display:flex; white-space:nowrap; gap:4px; align-items:baseline; }
-.swipe-rating b { color:var(--color-primary); font-size:14px; font-variant-numeric:tabular-nums; }
-.swipe-rating span { font-size:10px; }
-.swipe-caption h2 { font-weight:700; font-size:clamp(22px,5.7vw,28px); line-height:1.13; letter-spacing:-.04em; margin-top:5px; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.swipe-synopsis { color:#b7b1bb; font-size:13px; line-height:1.5; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.swipe-links { display:flex; align-items:center; gap:18px; margin-top:2px; }
-.swipe-links button { color:#e3dfe5; min-height:38px; font-size:12px; font-weight:700; text-align:left; }
-.swipe-links button span { color:var(--color-primary); margin-left:2px; }
-.swipe-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
-.swipe-actions button { display:flex; align-items:center; justify-content:center; height:44px; border:1px solid #ffffff24; border-radius:10px; font-size:13px; font-weight:800; background:#242126; }
-.swipe-actions button:nth-child(2) { background:var(--color-primary); border-color:transparent; color:#220910; }
-.swipe-actions button:active { transform:scale(.98); }
-@media (min-width:1024px) {
-  .swipe-card { border-radius:22px; }
-  .swipe-art img { object-fit:cover; object-position:center 38%; }
-  .swipe-caption { padding:20px 25px; }
-  .swipe-caption h2 { font-size:clamp(28px,3vw,48px); }
-  .swipe-meta { font-size:13px; }
-  .swipe-synopsis { font-size:14px; max-width:80ch; }
-  .swipe-links { margin-top:6px; }
-  .swipe-actions { max-width:420px; gap:12px; }
+.swipe-deck {
+  --action:clamp(54px,8.2dvh,68px);
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  height:100%;
+  padding:18px 0 6px;
+  color:#faf9fb;
+  user-select:none;
 }
-@media (max-width:1023px) and (max-height:740px) { .swipe-synopsis { -webkit-line-clamp:1; margin-top:5px; } .swipe-caption { padding:11px 13px 12px; } }
-@media (max-width:1023px) and (max-height:610px) { .swipe-synopsis { display:none; } }
-@media (hover:hover) { .swipe-links button:hover { color:var(--color-primary); } .swipe-actions button:hover { filter:brightness(1.10); } }
+.swipe-stack {
+  position:relative;
+  isolation:isolate;
+  flex:1;
+  min-height:0;
+  container-type:size;
+}
+.swipe-art {
+  position:absolute;
+  inset:0;
+  margin:auto;
+  width:min(100%,77cqh);
+  height:min(100%,150cqw);
+  border-radius:clamp(14px,4vw,20px);
+  transform-origin:50% 0;
+  background:#211f23;
+  box-shadow:0 6px 24px #0006;
+  cursor:grab;
+  touch-action:pan-y;
+}
+.swipe-art:active { cursor:grabbing; }
+.swipe-art a,.swipe-art img { display:block; height:100%; width:100%; border-radius:inherit; cursor:inherit; }
+.swipe-art img { object-fit:cover; object-position:50% 40%; pointer-events:none; }
+.swipe-art::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:transparent; border:1px solid #ffffff1f;
+}
+.swipe-art.behind::after { background:#151418d9; }
+
+.swipe-caption {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:clamp(10px,1.8dvh,19px) 2px 0;
+}
+.swipe-caption h2 { font-size:clamp(20px,5.6vw,26px); line-height:1.2; font-weight:700; letter-spacing:-.035em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.swipe-meta { margin-top:5px; display:flex; flex-wrap:wrap; align-items:center; font-size:clamp(11px,3.2vw,14px); color:#b6b3ba; line-height:1.4; }
+.swipe-meta span { white-space:nowrap; }
+.swipe-meta span+span::before { content:""; display:inline-block; vertical-align:middle; width:3px; height:3px; border-radius:50%; margin:0 8px; background:#77747c; }
+.swipe-rating { color:#efb6c8; font-variant-numeric:tabular-nums; }
+.swipe-play,.swipe-actions button { display:grid; place-items:center; border-radius:50%; flex:none; }
+.swipe-play { height:44px; width:44px; border:1.5px solid #dad7db; padding-left:2px; }
+.swipe-actions { display:flex; justify-content:center; align-items:center; gap:clamp(20px,6vw,34px); padding-top:clamp(12px,2.4dvh,24px); }
+.swipe-actions button { width:var(--action); height:var(--action); background:#212124; color:#d5d4d8; border:1px solid #ffffff13; }
+.swipe-actions svg { width:50%; height:50%; stroke-width:2; }
+.swipe-actions .swipe-undo { height:46px; width:46px; background:#141416; }
+.swipe-undo:disabled { color:#807e84; }
+.swipe-actions .swipe-like { color:#16070c; background:var(--color-primary); }
+.swipe-actions .swipe-like svg { width:44%; height:44%; stroke-width:2.35; }
+.swipe-actions button:active:not(:disabled),.swipe-play:active { filter:brightness(.8); }
+@media (hover:hover) {
+  .swipe-actions button:not(:disabled):hover,.swipe-play:hover { filter:brightness(1.2); }
+  .swipe-caption a:hover { color:var(--color-primary); }
+}
+@media (max-height:680px) {
+  .swipe-deck { --action:50px; padding-bottom:2px; }
+  .swipe-caption h2 { font-size:19px; }
+  .swipe-meta { margin-top:2px; font-size:11px; }
+  .swipe-actions { padding-top:9px; }
+}

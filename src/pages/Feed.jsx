@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { discoverPage } from '../services/catalogue';
 import { defaults, newMovies, rankMovies, readSetting, remember } from '../lib/discovery';
 import { Filters } from '../components/MovieTools';
@@ -8,11 +8,10 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/useAuth';
 import { useVibe } from '../contexts/useVibe';
 import SwipeDeck from '../components/SwipeDeck';
-import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers } from 'lucide-react';
+import { Bookmark, Clapperboard, Drama, Settings2, ChevronRight, Layers, SlidersHorizontal } from 'lucide-react';
 import { taste, votesFor } from '../services/taste';
 import { restoreDeck } from '../lib/tasteJournal';
 import './Feed.css';
-import VibeCheck from '../components/VibeCheck';
 
 
 export default function Feed() {
@@ -25,7 +24,6 @@ export default function Feed() {
 }
 
 function MovieFeed({currentVibe, userId, filters, setFilters}) {
-  const navigate = useNavigate();
   const enabled = useRef(null);
   const [syncError,setSyncError] = useState(false);
   useEffect(()=>{
@@ -116,31 +114,36 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
     }
   }
 
+  const filterCount = Object.values(filters).filter(Boolean).length;
+  const current = heroMovies[0];
   return (
     <main className="swipe-home relative isolate mx-auto grid max-w-[1800px]">
-      <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:heroMovies[0]?.backdrop_path ? 'url(https://image.tmdb.org/t/p/w300'+heroMovies[0].backdrop_path+')' : 'none'}} />
+      <div className="cine-ambient" aria-hidden="true" style={{backgroundImage:current?.poster_path ? 'url(https://image.tmdb.org/t/p/w342'+current.poster_path+')' : 'none'}} />
       {editing && <Filters filters={filters} close={()=>setEditing(false)} apply={setFilters} resetTaste={()=>{setHistory([]);setLast(null);seen.current=new Set(ratings.map(m=>m.id));setPage(1);setHeroMovies([]);}} />}
       {syncError && <button className="fixed z-50 top-16 left-4 cine-pill" onClick={()=>setSyncError(false)}>Match sync unavailable · Dismiss</button>}
-      {saveStatus && (
-        <div role="status" className="pointer-events-none fixed top-32 left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-5 py-2 rounded-full bg-surface-container-high font-bold text-sm shadow-lg">
-          {saveStatus.message}
-        </div>
-      )}
+      <aside className="swipe-story">
+        {current && <>
+          <h2>{current.title}</h2>
+          {current.overview && <p>{current.overview}</p>}
+          <Link to={'/movie/'+current.id}>Movie details <ChevronRight size={16}/></Link>
+        </>}
+      </aside>
       <section aria-label="Swipe movies" className="swipe-main">
         <div className="swipe-main-inner">
           <div className="swipe-tools">
             <h1>For you</h1>
             <div className="swipe-toolbar-actions">
-              <button className="swipe-tool-icon" aria-label="Undo last swipe" title="Undo last swipe" disabled={!last} onClick={undo}><span className="material-symbols-outlined" aria-hidden="true">undo</span></button>
-              <button className="swipe-tool-icon" aria-label="Filter movies" title="Filter movies" onClick={()=>setEditing(true)}><span className="material-symbols-outlined" aria-hidden="true">filter_list</span>{Object.values(filters).filter(Boolean).length > 0 && <span className="swipe-filter-count">{Object.values(filters).filter(Boolean).length}</span>}</button>
-              <button className="swipe-tool-match" aria-label="Movie Match" onClick={()=>navigate('/match')}>Match</button>
-              <VibeCheck />
+              <Link className="swipe-tool-match" to="/match">Match</Link>
+              <button className="swipe-filters" aria-label="Filter movies" onClick={()=>setEditing(true)}>
+                <SlidersHorizontal size={15}/> Filters{filterCount>0 && ' ('+filterCount+')'}
+              </button>
             </div>
           </div>
           <div className="swipe-stage relative isolate">
+            {saveStatus && <div role="status" className="swipe-status">{saveStatus.message}</div>}
             {loading ? <div role="status" aria-label="Loading movies" className="cine-skeleton h-full rounded-[28px]" /> : (
               <>
-                <SwipeDeck key={revision} movies={heroMovies} onSwipe={handleSwipe} />
+                <SwipeDeck key={revision} movies={heroMovies} onSwipe={handleSwipe} onUndo={last?undo:undefined} />
                 {heroMovies.length === 0 && (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-surface-container-low rounded-[28px] text-center px-6 ghost-border">
                     <span className="material-symbols-outlined text-4xl mb-4">{loadError ? 'cloud_off' : 'movie'}</span>
@@ -151,6 +154,7 @@ function MovieFeed({currentVibe, userId, filters, setFilters}) {
                 )}
               </>
             )}
+            {!current && last && <button className="swipe-recover cine-pill" onClick={undo}>Undo last swipe</button>}
           </div>
         </div>
       </section>

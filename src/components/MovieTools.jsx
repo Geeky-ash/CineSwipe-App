@@ -1,3 +1,4 @@
+import VibeCheck from './VibeCheck';
 import { useEffect, useRef, useState } from 'react';
 import { countries, defaults, providerGroups, readSetting, remember } from '../lib/discovery';
 import { GENRE_MAP, fetchMovieTrailer } from '../services/tmdb';
@@ -29,6 +30,7 @@ export function Filters({ filters, apply, close, resetTaste }) {
     ['runtime', 'Maximum minutes', {90:'90 min',105:'105 min',120:'2 hours',150:'2½ hours',180:'3 hours'}],
   ];
   return <Sheet title="Filter movies" close={close}>
+    <div className="mb-4"><VibeCheck /></div>
     <form className="grid grid-cols-2 gap-4" onSubmit={event => {
       event.preventDefault();
       apply(Object.fromEntries(new FormData(event.currentTarget)));

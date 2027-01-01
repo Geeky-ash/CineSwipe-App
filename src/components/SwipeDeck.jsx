@@ -1,142 +1,116 @@
-import { memo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import './SwipeDeck.css';
-import { GENRE_MAP, getGenreLabel } from '../services/tmdb';
+import { Heart, Play, RotateCcw, X } from 'lucide-react';
+import { getGenreLabel } from '../services/tmdb';
+import { filmInfo } from '../services/catalogue';
 import { swipeDirection } from '../lib/swipe';
-
 import { Trailer } from './MovieTools';
 import { feedback } from '../lib/discovery';
+import './SwipeDeck.css';
 
-const imageBase = 'https://image.tmdb.org/t/p';
 const spring = { type: 'spring', stiffness: 510, damping: 39 };
 const positions = {
-  front: { scale: 1, y: 0, opacity: 1 },
-  next: { scale: 0.96, y: 12, opacity: 0.8 },
-  preload: { scale: 0.94, y: 12, opacity: 0 },
-  leave: (targetX) => ({
-    x: targetX,
-    opacity: 0,
-    transition: { duration: 0.22, ease: [0.24, 0.62, 0.42, 1] },
-  }),
+  front: { scale: 1, y: 0 },
+  next: { scale: 0.94, y: -9 },
+  third: { scale: 0.87, y: -17 },
+  leave: target => ({ x: target, opacity: 0, transition: { duration: 0.23, ease: [0.24, 0.62, 0.42, 1] } }),
 };
 
-function MovieCard({ movie, depth, onChoose, matching }) {
-  const [preview,setPreview] = useState(false);
-  const navigate = useNavigate();
+function Poster({movie,depth,choose,matching,drag}) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
-  const card = useRef(null);
-  const committed = useRef(false);
-  const startX = useRef(0);
-  const x = useMotionValue(0);
-  const rotation = useTransform(x, [-300, 300], [-7, 7]);
-  const save = useTransform(x, [12, 88], [0, 1]);
-  const skip = useTransform(x, [-88, -12], [1, 0]);
   const active = depth === 0 && present;
+  const startX = useRef(0);
+  const moved = useRef(false);
+  const x = useMotionValue(0);
+  const rotation = useTransform(x, [-300,300], [-7,7]);
 
-  function choose(direction) {
-    if (!active || committed.current) return;
-    committed.current = true;
-    feedback();
-    const distance = Math.max(card.current.clientWidth + 60, Math.abs(x.get()) + 80);
-    onChoose(movie, direction, direction * distance);
+  function move(_, {offset}) {
+    moved.current = true;
+    x.set(startX.current + offset.x);
+    drag.set(x.get());
   }
 
-  // Pan reports one update per frame. Only the release changes React state.
-  function start() {
-    x.stop();
-    startX.current = x.get();
-  }
-
-  function move(_, { offset }) {
-    if (!committed.current) x.set(startX.current + offset.x);
-  }
-
-  function release(event, info) {
-    if (committed.current || !card.current) return;
-    const direction = event.type === 'pointercancel' ? 0 : swipeDirection(info, card.current.clientWidth);
-    if (direction) choose(direction);
+  function release(event,info) {
+    drag.set(0);
+    const direction = event.type === 'pointercancel' ? 0 : swipeDirection(info,width.current);
+    if (direction) choose(direction,x.get());
     else if (reduced) x.jump(0);
-    else animate(x, 0, spring);
+    else animate(x,0,spring);
   }
-
-  const metadata = [
-    movie.release_date?.slice(0, 4),
-    getGenreLabel(movie.genre_ids),
-    GENRE_MAP[movie.genre_ids?.[1]],
-  ].filter(Boolean).join('  \u00b7  ');
-
-  return (
-    <motion.article
-      ref={card}
-      inert={!active}
-      aria-label={movie.title}
-      className="swipe-card absolute inset-0 select-none touch-pan-y"
-      style={{
-        x, rotate: reduced ? 0 : rotation,
-        zIndex: present ? 3 - depth : 4,
-        willChange: depth === 0 ? 'transform' : 'auto',
-        pointerEvents: active ? 'auto' : 'none',
-        cursor: active ? 'grab' : 'default',
-      }}
-      variants={positions}
-      initial={false}
-      animate={['front', 'next', 'preload'][depth]}
-      exit={reduced ? { opacity: 0 } : 'leave'}
-      transition={reduced ? { duration: 0 } : spring}
-    >
-      <div className="swipe-art">
-        <picture className="pointer-events-none">
-          <source media="(min-width: 1024px)" srcSet={`${imageBase}/w1280${movie.backdrop_path || movie.poster_path}`} />
-          <img src={`${imageBase}/w780${movie.poster_path || movie.backdrop_path}`} alt="" draggable={false}
-            decoding="async" fetchPriority={depth === 0 ? 'high' : 'low'} />
-        </picture>
-        {depth === 0 && <>
-          <motion.div aria-hidden="true" className="absolute inset-0 active:cursor-grabbing"
-            onPanStart={active ? start : undefined} onPan={active ? move : undefined} onPanEnd={active ? release : undefined} />
-          <motion.span style={{ opacity: save }} aria-hidden="true" className="swipe-stamp swipe-stamp-like">{matching ? 'Like' : 'Save'}</motion.span>
-          <motion.span style={{ opacity: skip }} aria-hidden="true" className="swipe-stamp swipe-stamp-pass">Pass</motion.span>
-        </>}
-      </div>
-      <div className="swipe-caption">
-        <div className="swipe-meta">
-          <span>{metadata}</span>
-          {movie.vote_count > 0 && Number.isFinite(movie.vote_average) && (
-            <span className="swipe-rating"><b>{movie.vote_average.toFixed(1)}</b><span>/10 TMDB</span></span>
-          )}
-        </div>
-        <h2>{movie.title}</h2>
-        {movie.overview && <p className="swipe-synopsis">{movie.overview}</p>}
-        <div className="swipe-links">
-          <button type="button" aria-label="Watch trailer" onClick={()=>setPreview(true)}>Trailer <span aria-hidden="true">↗</span></button>
-          {!matching && <button type="button" aria-label="View movie details" onClick={() => navigate(`/movie/${movie.id}`)}>Details <span aria-hidden="true">↗</span></button>}
-        </div>
-        <div className="swipe-actions">
-          <button type="button" aria-label="Skip movie" onClick={() => choose(-1)}>Pass</button>
-          <button type="button" aria-label={matching ? 'Like for match' : 'Save to watchlist'} onClick={() => choose(1)}>{matching ? 'Like' : 'Like & save'}</button>
-        </div>
-      </div>
-      {preview && active && <Trailer movie={movie} close={()=>setPreview(false)} />}
-    </motion.article>
-  );
+  const width = useRef(360);
+  const art = <img src={'https://image.tmdb.org/t/p/w780'+(movie.poster_path || movie.backdrop_path)}
+    alt="" draggable={false} decoding="async" fetchPriority={depth===0?'high':'low'}/>;
+  return <motion.div inert={!active} className={depth>0?'swipe-art behind':'swipe-art'}
+    style={{x,rotate:reduced?0:rotation,zIndex:present?3-depth:4,pointerEvents:active?'auto':'none'}}
+    variants={positions} initial={false} animate={['front','next','third'][depth]}
+    exit={reduced?{opacity:0,transition:{duration:0}}:'leave'} transition={reduced?{duration:0}:spring}
+    onPointerDown={event=>{moved.current=false; width.current=event.currentTarget.clientWidth;}}
+    onPanStart={active?()=>{x.stop();startX.current=x.get();}:undefined}
+    onPan={active?move:undefined} onPanEnd={active?release:undefined}>
+    {matching ? art : <Link to={'/movie/'+movie.id} aria-label={'View details for '+movie.title}
+      draggable={false} onClick={event=>{if(event.detail && moved.current) event.preventDefault();}}>{art}</Link>}
+  </motion.div>;
 }
 
-const SwipeDeck = memo(function SwipeDeck({ movies, onSwipe, matching = false }) {
-  const [exitX, setExitX] = useState(0);
+function Caption({movie,matching,preview}) {
+  const [minutes,setMinutes] = useState(movie.runtime);
+  useEffect(()=>{
+    if(movie.runtime) return;
+    const controller = new AbortController();
+    // Skip detail requests for posters that only flash by during rapid swiping.
+    const timer = setTimeout(()=>{
+      filmInfo(movie.id,controller.signal).then(data=>{
+        if(!controller.signal.aborted) setMinutes(data.runtime);
+      }).catch(()=>{ /* Keep the available metadata when offline. */ });
+    },350);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[movie.id,movie.runtime]);
+  const duration = minutes>0 ? [Math.floor(minutes/60)+'h',minutes%60+'m'].filter(v=>v[0]!=='0').join(' ') : '';
+  const score = movie.vote_count>0 && movie.vote_average>0 && Number.isFinite(movie.vote_average);
+  return <div className="swipe-caption">
+    <div aria-live="polite" aria-atomic="true" className="min-w-0">
+      <h2 title={movie.title}>{matching?movie.title:<Link to={'/movie/'+movie.id}>{movie.title}</Link>}</h2>
+      <div className="swipe-meta">
+        {[movie.release_date?.slice(0,4),getGenreLabel(movie.genre_ids),duration].filter(Boolean).map(label=><span key={label}>{label}</span>)}
+        {score && <span className="swipe-rating" title="TMDB audience rating">{movie.vote_average.toFixed(1)}/10 TMDB</span>}
+      </div>
+    </div>
+    <button className="swipe-play" type="button" aria-label="Watch trailer" title="Watch trailer" onClick={preview}><Play size={18} fill="currentColor"/></button>
+  </div>;
+}
 
-  function choose(movie, direction, targetX) {
-    setExitX(targetX);
-    onSwipe(movie, direction);
+const SwipeDeck = memo(function SwipeDeck({movies,onSwipe,matching=false,onUndo}) {
+  const [exitX,setExitX] = useState(0);
+  const [preview,setPreview] = useState(false);
+  const stack = useRef(null);
+  const drag = useMotionValue(0);
+  const reduced = useReducedMotion();
+  const pass = useTransform(drag,[-85,0],[1.13,1]);
+  const like = useTransform(drag,[0,85],[1,1.13]);
+  const movie = movies[0];
+  if(!movie) return null;
+
+  function choose(direction,offset=0) {
+    feedback();
+    setExitX(direction*Math.max(stack.current.clientWidth+60,Math.abs(offset)+80));
+    onSwipe(movie,direction);
   }
-
-  return (
-    <AnimatePresence initial={false} custom={exitX}>
-      {movies.slice(0, 3).map((movie, depth) => (
-        <MovieCard matching={matching} key={movie.id} movie={movie} depth={depth} onChoose={choose} />
-      ))}
-    </AnimatePresence>
-  );
+  return <div className="swipe-deck">
+    <div ref={stack} className="swipe-stack">
+      <AnimatePresence initial={false} custom={exitX}>
+        {movies.slice(0,3).map((item,depth)=><Poster key={item.id} movie={item} {...{depth,matching,drag,choose}}/>)}
+      </AnimatePresence>
+    </div>
+    <Caption key={movie.id} movie={movie} matching={matching} preview={()=>setPreview(true)}/>
+    <div className="swipe-actions">
+      <motion.button type="button" aria-label="Skip movie" title="Pass" style={{scale:reduced?1:pass}} onClick={()=>choose(-1)}><X/></motion.button>
+      {!matching&&<button type="button" className="swipe-undo" aria-label="Undo last swipe" title="Undo last swipe" disabled={!onUndo} onClick={onUndo}><RotateCcw/></button>}
+      <motion.button className="swipe-like" type="button" aria-label={matching?'Like for match':'Like and save to watchlist'} title={matching?'Like':'Like and save'} style={{scale:reduced?1:like}} onClick={()=>choose(1)}><Heart/></motion.button>
+    </div>
+    {preview&&<Trailer movie={movie} close={()=>setPreview(false)}/>}
+  </div>;
 });
 
 export default SwipeDeck;
